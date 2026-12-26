@@ -60,23 +60,29 @@ def base_files(base):
 
 
 def blocks(text):
-    """Yield (guarantees, following text). A block runs to the next marked test.
+    """Yield (guarantees, following text, lines right above). A block runs to the next marked test.
 
     Reading where a test ends would need a parser per language, and a parser that misreads one drops changes
-    silently. Running to the next mark can only report too much.
+    silently. Running to the next mark can only report too much. The lines right above belong to the block
+    because a decorator there can skip the test.
     """
-    marks, body = [], []
+    marks, body, above, touching = [], [], [], []
     for line in text.splitlines():
         found = MARK.match(line)
         if found:
-            if body:
-                yield marks, "\n".join(body).rstrip()
+            if marks and body:
+                yield marks, "\n".join(body).rstrip(), "\n".join(above)
                 marks, body = [], []
+            if not marks:
+                above = touching
             marks.append(found[1])
-        elif marks:
+            touching = []
+            continue
+        touching = [*touching, line.rstrip()] if line.strip() else []
+        if marks:
             body.append(line.rstrip())
     if marks:
-        yield marks, "\n".join(body).rstrip()
+        yield marks, "\n".join(body).rstrip(), "\n".join(above)
 
 
 def test_name(body):
@@ -95,7 +101,7 @@ def render():
     parts = [HEADER]
     for path, text in working_files():
         rows = [f"| {cell(g)} | {f'`{cell(name)}`' if (name := test_name(body)) else ''} |"
-                for marks, body in blocks(text) for g in marks]
+                for marks, body, _ in blocks(text) for g in marks]
         if rows:
             parts.append("\n".join([f"## {path}", "", "| Guarantee | Test |", "|---|---|", *rows]) + "\n")
     return "\n".join(parts)
@@ -117,14 +123,14 @@ def cmd_list(args):
 
 def cmd_changed(args):
     base = git("merge-base", args.base, "HEAD").strip()
-    now = [(path, marks, body) for path, text in working_files() for marks, body in blocks(text)]
+    now = [block for _, text in working_files() for block in blocks(text)]
     # Compare by content, so moving a test to another file is not a change
-    same = {(tuple(marks), body) for _, marks, body in now}
-    texts = {g for _, marks, _ in now for g in marks}
+    same = {(tuple(marks), body, above) for marks, body, above in now}
+    texts = {g for marks, _, _ in now for g in marks}
     count = 0
     for path, text in base_files(base):
-        for marks, body in blocks(text):
-            if (tuple(marks), body) in same:
+        for marks, body, above in blocks(text):
+            if (tuple(marks), body, above) in same:
                 continue
             for g in marks:
                 count += 1
@@ -135,18 +141,37 @@ def cmd_changed(args):
 
 
 def cmd_match(_args):
-    present = {g for _, text in working_files() for marks, _ in blocks(text) for g in marks}
-    kind, seen, problems = None, 0, []
-    for line in sys.stdin.read().replace("\r", "").splitlines():
-        if re.match(r"#+\s", line):
-            kind = None
-        label = re.match(r"\s*[-*]\s*(新たに宣言|変える|廃止)", line)
-        if label:
-            kind = label[1]
+    present = {g for _, text in working_files() for marks, _, _ in blocks(text) for g in marks}
+    kind, label_indent, item_indent, seen, problems = None, 0, None, 0, []
+    for line in sys.stdin.read().replace("\r", "").expandtabs(4).splitlines():
+        if not line.strip():
+            continue
         if re.match(r"\s*(?:[-*]|#+)?\s*保証:\s*なし", line):
             seen += 1
-        quoted = re.findall(r"`([^`]+)`", line) if re.match(r"\s*[-*]\s*(?:\S*保証:\s*)?`", line) else []
-        if not kind or not quoted:
+        indent = len(line) - len(line.lstrip())
+        label = re.match(r"\s*[-*]\s*(新たに宣言|変える|廃止)(?:する)?保証:?\s*(.*)", line)
+        if label:
+            kind, label_indent, item_indent, item = label[1], indent, None, label[2]
+            if not item:
+                continue
+        else:
+            # Prose and bullets after the section, such as the details of an issue, are not guarantees
+            if indent <= label_indent:
+                kind = None
+            bullet = re.match(r"\s*[-*]\s+(.*)", line)
+            if not kind or not bullet:
+                continue
+            if item_indent is None:
+                item_indent = indent
+            # Deeper bullets hold the translation
+            if indent > item_indent:
+                continue
+            item = bullet[1]
+        if item.startswith("なし"):
+            continue
+        quoted = re.findall(r"`([^`]+)`", item)
+        if not item.startswith("`") or not quoted:
+            problems.append(f"not in backquotes, so it cannot be compared: {item}")
             continue
         seen += 1
         # A changed guarantee is written as `before` → `after`; the same text twice means only the test changes
