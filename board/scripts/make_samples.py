@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""board のシートのテンプレートと、架空の候補者・評価のダミーを作り直す。設定（在籍者・採用枠・定義）はアプリが持つので、ここでは作らない。"""
+"""Regenerate the board sheet templates and fictional dummy candidates and reviews. The app holds settings (members, openings, definition), so they are not made here."""
 
 import datetime as dt
 import shutil
@@ -21,9 +21,9 @@ DOMAIN = "example.com"
 
 PROFILE_LABELS = ["氏名", "メール", "応募枠", "版", "応募日", "経路"]
 INTERVIEWS_HEADER = ["回", "日付", "面接官", "所見"]
-# 選考の段階はアプリが持つ（app/demo.py の CANDIDATE_STAGES）。ここでは面接の量を段階に合わせる。
-# (名前, 応募枠, 応募日, 経路, [(面接日, 面接官, A〜H, 所見)])。
-# A〜H は面接で見えた段階。None はその面接で聞かなかった軸、UNOBSERVED は聞いたが材料が無かった軸
+# The app holds hiring stages (CANDIDATE_STAGES in app/demo.py). Here the amount of interviews matches the stage.
+# (name, opening, application date, source, [(interview date, interviewer, A-H, notes)]).
+# A-H are the levels seen in the interview. None is an axis not asked, UNOBSERVED one asked but with nothing to judge
 UNOBSERVED = "?"
 CANDIDATES = [
     ("liam-price", "リード", "2026-03-02", "紹介", [
@@ -45,8 +45,8 @@ CANDIDATES = [
 ]
 
 
-# 在籍者の評価の段階。名前は usage のダミーの名簿と同じにして、usage と突き合わせられるようにする。
-# usage の README の「あるべき姿」と崩れ方の型に合わせ、型に乗っていない人は B を低くする。None は未観測
+# Review levels of members. Names match the usage dummy roster so they can be joined with usage.
+# Follows the "あるべき姿" and failure patterns in usage's README: people not following the workflows get a lower B. None is unobserved
 STAFF = [
     ("alice-walker", [4, 4, 3, 4, 3, 4, 3, 3]),
     ("emma-hughes", [3, 4, 2, 3, 3, 3, 2, 3]),
@@ -68,7 +68,7 @@ def items():
 
 
 def judge(row: list, s) -> None:
-    """細目の行に、その軸で見えた段階 s から判定と根拠を入れる。"""
+    """Fill an item row with verdict and rationale from the level s seen on that axis."""
     level = int(row[1][1:])
     if s is None:
         return
@@ -77,7 +77,7 @@ def judge(row: list, s) -> None:
     elif level <= s:
         row[4] = "○"
     elif level == s + 1:
-        # 届かなかったマスは、最初の細目だけ × にする。残りは判定しなくても段階が決まる
+        # In the cell not reached, mark only the first item ×. The rest is decided without judging
         row[4] = "×" if row[2] == "a" else None
     if row[4] in ("○", "×"):
         row[5] = "PR と Issue を読んで確かめた"
@@ -116,20 +116,20 @@ def candidate_book(profile: dict | None = None, interviews: list | None = None) 
         iv.append([n, dt.date.fromisoformat(date), f"{who}@{DOMAIN}", note])
     iv.column_dimensions["C"].width = 26
     iv.column_dimensions["D"].width = 36
-    # テンプレートには空の面接1を置く。2回目からはシートを複製して面接2・面接3… にする
+    # The template has an empty 面接1. From the second interview, duplicate the sheet as 面接2, 面接3, ...
     for n, (_, _, scores, _) in enumerate(interviews or [(None, None, None, None)], start=1):
         verdict_sheet(wb.create_sheet(f"面接{n}"), scores)
     return wb
 
 
 PERIOD_ID = "2026-H2"
-# 評価のダミー。STAFF の点から判定を作る。途中の人は A・B のほかを空欄のまま残し、未着手の人はファイルを置かない
+# Dummy reviews, with verdicts built from STAFF scores. In-progress people leave all but A and B blank; not-started people get no file
 REVIEW_DONE = ["emma-hughes", "ben-carter", "chloe-evans", "grace-turner", "henry-ward"]
 REVIEW_PARTIAL = ["daniel-brooks", "felix-grant"]
 
 
 def review_book_template() -> Workbook:
-    """評価のテンプレート。Ladder の初版（v1）の細目を並べ、対象の値は空けておく。"""
+    """Review template. Lists the items of the first Ladder version (v1), with the subject fields left blank."""
     wb = Workbook()
     meta = wb.active
     assert meta is not None
@@ -149,7 +149,7 @@ def review_book(name: str, scores: list, partial: bool) -> Workbook:
     for row in (["メール", f"{name}@{DOMAIN}"], ["期", PERIOD_ID], ["版", "v1"], ["Reviewer", f"{ev}@{DOMAIN}" if ev else None]):
         meta.append(row)
     meta.column_dimensions["B"].width = 30
-    # 途中の人は A・B のほかを空欄のまま残す。未観測の軸は L2 を未観測にする
+    # In-progress people leave all but A and B blank. An unobserved axis gets L2 unobserved
     marked = [UNOBSERVED if v is None else v for v in scores]
     if partial:
         marked[2:] = [None] * (len(AXES) - 2)

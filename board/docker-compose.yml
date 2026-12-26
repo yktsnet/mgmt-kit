@@ -6,7 +6,7 @@ services:
         repo: ..
     ports:
       - "127.0.0.1:8000:8000"
-    # 本物の Google と Drive につなぐときだけ board.env を置く。無ければデモで起動する
+    # Add board.env only to connect to real Google and Drive. Without it, the app starts as a demo
     env_file:
       - path: board.env
         required: false

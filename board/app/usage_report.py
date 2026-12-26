@@ -1,7 +1,7 @@
-"""Claude Code の利用状況の図と表を、usage の render.py の関数で作る。
+"""Build the Claude Code usage charts and tables with the functions in usage's render.py.
 
-MD（usage/tools/usage/claude-code/README.md）と同じ関数を呼ぶので、集計の決まりは render.py にだけある。
-board は並べ方だけを持つ。
+It calls the same functions as the MD (usage/tools/usage/claude-code/README.md), so aggregation rules live only in render.py.
+board only handles the layout.
 """
 
 import importlib.util
@@ -16,7 +16,7 @@ def _render(usage_dir: Path):
     path = usage_dir / "render.py"
     if not path.is_file():
         return None
-    # render.py は親のディレクトリの chart.py を import する
+    # render.py imports chart.py from its parent directory
     sys.path.insert(0, str(usage_dir.parent))
     spec = importlib.util.spec_from_file_location("usage_render", path)
     mod = importlib.util.module_from_spec(spec)
@@ -35,9 +35,9 @@ def _days(r, usage_dir: Path) -> list[dict]:
 
 
 def team(usage_dir: Path, only: set[str] | None = None) -> dict | None:
-    """全員の図と、量と成果・使い方の表の行。トークン量の多い順に並べる（MD と同じ）。
+    """Everyone's charts and the rows of the volume/output and usage-style tables, sorted by token volume (as in the MD).
 
-    only を渡すと、線と行をその人たちだけにする。平均の線は only によらず全員から出す。
+    With only, limit lines and rows to those people. The average line always covers everyone, regardless of only.
     """
     r = _render(usage_dir)
     days = _days(r, usage_dir) if r else []
@@ -65,7 +65,7 @@ def team(usage_dir: Path, only: set[str] | None = None) -> dict | None:
             "lines_added": u["lines_added"],
             "lines_removed": u["lines_removed"],
             "issues": issues,
-            # 使い方の表は、MD と同じく内訳の記録がある人だけを並べる
+            # As in the MD, the usage-style table lists only people with breakdown records
             "detailed": bool(u["detailed_days"]),
             "skills": r.skill_total(u),
             "subagent": r.ratio(sub, whole),
@@ -76,7 +76,7 @@ def team(usage_dir: Path, only: set[str] | None = None) -> dict | None:
     rows.sort(key=lambda x: -x["tokens"])
     stats = {m: {**r.usage(span, by_date, m), "issues": r.issue_counts(span, by_date, accounts.get(r.name(m)))} for m in everyone}
     return {
-        # 平均は全員から出す。人数が少ないと None になり、平均の行を出さない
+        # Averages cover everyone. With too few people it is None and no average row is shown
         "average": r.average_cells(r.team_average(stats)),
         "since": span[0].isoformat(),
         "until": span[-1].isoformat(),
@@ -87,7 +87,7 @@ def team(usage_dir: Path, only: set[str] | None = None) -> dict | None:
 
 
 def skills(usage_dir: Path, email: str) -> dict | None:
-    """1人のスキルの回数を、現在地の使い方の表と同じ期間・同じ数え方で出す。usage にその人がいなければ None。"""
+    """One person's skill count, over the same period and counted the same way as the usage-style table on the Now tab. None if not in usage."""
     t = team(usage_dir, {email})
     if not t or not t["rows"]:
         return None
@@ -95,7 +95,7 @@ def skills(usage_dir: Path, email: str) -> dict | None:
 
 
 def member(usage_dir: Path, email: str) -> dict | None:
-    """1人の毎日の推移の図と、日ごとの行。"""
+    """One person's daily trend chart and per-day rows."""
     r = _render(usage_dir)
     days = _days(r, usage_dir) if r else []
     if not days:

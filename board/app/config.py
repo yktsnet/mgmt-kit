@@ -1,4 +1,4 @@
-"""環境変数から設定を読む。何も設定しなければ、リポに同梱したダミーで動く。"""
+"""Read settings from environment variables. With nothing set, run on the dummy data bundled in the repo."""
 
 import os
 from dataclasses import dataclass
@@ -21,15 +21,15 @@ class Config:
     service_account_key: str
     usage_dir: Path
     db_path: str
-    # 設定が空のときに、デモの在籍者と採用枠を入れる
+    # When settings are empty, insert the demo members and openings
     demo: bool
     ladder_md: Path
     google_client_id: str
     allowed_domain: str
     session_key: bytes
-    # 本物の Google でログインしたときに Manager にする人。在籍者が0人で始まるので、最初の Manager をここで決める
+    # Who becomes Manager on real Google login. The roster starts empty, so the first Manager is decided here
     managers: frozenset[str]
-    # この秒数より前に読んでいれば、画面を開いたときに読み直す
+    # If the last read is older than this many seconds, reload when a page is opened
     sync_interval: float
 
 
@@ -37,7 +37,7 @@ def _session_key() -> bytes:
     key = os.environ.get("BOARD_SESSION_KEY", "")
     if key:
         return key.encode()
-    # 鍵を設定しないと、起動のたびにログインの状態が切れる。デモではそれで困らない
+    # Without a key, login state is lost on every restart. That is fine for the demo
     return os.urandom(32)
 
 
@@ -51,7 +51,7 @@ def load() -> Config:
         drive_folder_id=os.environ.get("BOARD_DRIVE_FOLDER_ID", ""),
         service_account_key=os.environ.get("BOARD_SERVICE_ACCOUNT_KEY", ""),
         usage_dir=_path("BOARD_USAGE_DIR", REPO / "usage" / "tools" / "usage" / "claude-code"),
-        # 設定はアプリが持つので、DB はファイルに置いて残す
+        # The app holds the settings, so keep the DB in a file
         db_path=os.environ.get("BOARD_DB", str(BOARD / "data" / "board.db")),
         demo=os.environ.get("BOARD_DEMO", "1" if source == "xlsx" else "0") == "1",
         ladder_md=_path("BOARD_LADDER_MD", REPO / "ladder" / "docs" / "ladder.md"),

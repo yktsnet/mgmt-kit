@@ -69,7 +69,7 @@ def test_openings_compare_target_and_count_stages(db):
     assert dev.target == {"A": 3, "B": 3, "E": 2, "F": 3, "G": 2, "H": 2}
     assert (dev.counts["内定"], dev.counts["一次面接"], dev.counts["不採用"]) == (1, 1, 1)
     noah = next(r for r in dev.rows if r.email == "noah-reed@example.com")
-    # A2 F2 は求める 3 に届かない。C は聞いていない
+    # A2 and F2 fall short of the required 3. C was not asked
     assert noah.short == ["A", "F"] and noah.ask == ["C"]
 
 
@@ -84,11 +84,11 @@ def test_version_used_by_candidates_is_locked(db):
     assert version_in_use(db, 1)
 
 
-# ---- 画面の中身
+# ---- Page contents
 
 
 def page_rows(html: str, title: str) -> list[list[str]]:
-    """採用の一覧の、採用枠 title の区画の表の行。セルの文字だけにする。"""
+    """Table rows of the frame for opening title in the hiring list, as cell text only."""
     part = html.split(f"<h2>{title}</h2>", 1)[1].split("</table>", 1)[0].split("<tbody>", 1)[1]
     text = lambda c: " ".join(re.sub(r"<[^>]+>", " ", c).split())  # noqa: E731
     return [[text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)] for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", part, re.S)]
@@ -104,7 +104,7 @@ def test_hiring_page_lists_candidates_per_requisition(tmp_path, monkeypatch):
     c.post("/auth/demo", data={"email": "alice-walker@example.com"})
     html = c.get("/hiring").text
     assert re.findall(r"<h2>(.*?)</h2>", html) == ["リード", "開発"]
-    # 列は 名前・段階・面接・A〜H・届いていない・次に聞く
+    # Columns are name, stage, interviews, A-H, unmet, ask next
     assert page_rows(html, "リード") == [
         ["求める高さ", "", "", "L4", "L4", "·", "L3", "·", "L3", "·", "·", "", ""],
         ["Ethan Shaw", "応募", "", *["…"] * 8, "", "面接前"],
@@ -113,7 +113,7 @@ def test_hiring_page_lists_candidates_per_requisition(tmp_path, monkeypatch):
     dev = page_rows(html, "開発")
     assert [r[:2] for r in dev[1:]] == [["Olivia Hart", "書類選考"], ["Noah Reed", "一次面接"], ["Mia Collins", "内定"], ["Sophie Lane", "不採用"]]
     assert dev[2][3:11] == ["2", "3", "…", "3", "3", "2", "3", "3"] and dev[2][11] == "A F"
-    # 狭い画面で畳む列は、面接・届いていない・次に聞くの3つだけ
+    # Only three columns collapse on narrow screens: interviews, unmet, ask next
     head = html.split("<h2>リード</h2>", 1)[1].split("</thead>", 1)[0]
     assert re.findall(r'<th class="[^"]*wide-only[^"]*">(.*?)</th>', head) == ["面接", "届いていない", "次に聞く"]
 

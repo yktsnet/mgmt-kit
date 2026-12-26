@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""usage/ の集計に、架空の10人と8リポのダミーデータを置き、表とグラフを作り直す。"""
+"""Put dummy data for 10 fictional people and 8 repos into the usage/ reports, and regenerate the tables and charts."""
 
 import datetime as dt
 import json
@@ -13,44 +13,44 @@ ROOT = Path(__file__).resolve().parent.parent / "usage" / "tools" / "usage"
 CC = ROOT / "claude-code"
 GA = ROOT / "github-actions"
 LAST = dt.date(2026, 4, 24)
-# どの表とグラフも直近4週を描くので、データも4週分だけ作る
+# Every table and chart covers the last 4 weeks, so generate only 4 weeks of data
 DAYS = 28
 DOMAIN = "example.com"
-# 1日に読むトークンのほとんどはキャッシュの読み込みで単価が低いので、費用1ドルあたりのトークンを大きく置く
+# Most tokens read per day are cheap cache reads, so set a high tokens-per-dollar ratio
 TOKENS_PER_USD = 1_600_000
 
-# README.md の「あるべき姿」と崩れ方の型が見えるように、人ごとの傾向を置く。
-# (名前, GitHub, 平日1日の費用の目安, 使う日の割合, 主な Effort, 主なモデル,
-#  使った日1日のスキルの回数, Issue を立てる度合い, commit のうち PR になる割合)
+# Set a tendency per person so that the "ideal state" and the failure patterns in README.md are visible.
+# (name, GitHub, typical cost per weekday, share of days used, main effort, main model,
+#  skill calls per active day, tendency to open Issues, share of commits that become PRs)
 MEMBERS = [
-    # あるべき姿：型に乗り、量も足りている
+    # Ideal state: follows the workflows, with enough volume
     ("alice-walker", "alicew", 260, 0.95, ["medium", "high", "xhigh", "low"], ["opus 5.5", "sonnet 5.5", "haiku 5.5"], 2.5, 8, 0.45),
     ("emma-hughes", "emmah", 110, 0.95, ["medium", "high", "low"], ["opus 5.5", "sonnet 5.5"], 2.0, 4, 0.4),
-    # 量は多いが型に乗っていない
+    # High volume but does not follow the workflows
     ("ben-carter", "bencarter", 240, 0.95, ["high"], ["opus 5.5"], 0.3, 0, 0.02),
     ("henry-ward", None, 150, 0.9, ["high", "medium"], ["opus 5.5", "sonnet 5.5"], 0.5, 0, 0.1),
     ("chloe-evans", "chloe-e", 95, 0.9, ["high"], ["opus 5.5"], 0.3, 1, 0.1),
     ("felix-grant", "fgrant", 90, 0.9, ["medium"], ["opus 5.5"], 0.15, 0, 0.05),
-    # 中ほど
+    # In the middle
     ("daniel-brooks", "dbrooks", 80, 0.9, ["medium", "high"], ["opus 5.5", "haiku 4.5"], 1.0, 2, 0.3),
-    # 型に乗っているが量が少ない
+    # Follows the workflows but low volume
     ("grace-turner", "gturner", 25, 0.85, ["medium", "high"], ["opus 5.5", "sonnet 5.5"], 1.5, 3, 0.4),
     ("isla-morgan", "islam", 15, 0.75, ["low", "medium"], ["sonnet 5.5"], 1.2, 2, 0.4),
-    # どちらも少ない
+    # Low on both
     ("jack-foster", "jfoster", 25, 0.1, ["medium"], ["opus 5.5"], 0.0, 0, 0.1),
 ]
-# 人ごとの (サブエージェントに任せる割合, 1会話あたりの費用)。会話を長く続ける人ほど1会話の費用が大きい
+# Per person (share delegated to subagents, cost per conversation). The longer someone keeps a conversation going, the more it costs
 STYLE = {
     "alice-walker": (0.35, 6), "ben-carter": (0.1, 7), "chloe-evans": (0.1, 30), "daniel-brooks": (0.25, 6),
     "emma-hughes": (0.3, 5), "felix-grant": (0.05, 18), "grace-turner": (0.2, 3), "henry-ward": (0.3, 8),
     "isla-morgan": (0.15, 2), "jack-foster": (0.2, 4),
 }
-# 週に1日しか使わない人
+# A person who uses it only one day a week
 RARE = "jack-foster"
-# sdlc-kit の flow-team と doc-style などのスキルを、使われる重みで持つ
+# Skills such as sdlc-kit's flow-team and doc-style, weighted by how often they are used
 SKILLS = {"issue-work": 5, "issue-draft": 2, "rework-review": 2, "jp-writing": 1, "md-writing": 1,
           "daily-report": 1, "guarantee-audit": 0.5, "grasp": 0.3}
-# alice-walker が作り、ほかのメンバーも使っている自作のスキル
+# A custom skill alice-walker wrote that other members also use
 CUSTOM_SKILL = ("api-scaffold", {"alice-walker": 2, "emma-hughes": 1, "daniel-brooks": 1, "grace-turner": 1})
 MODEL_IDS = {
     "opus 5.5": "claude-opus-5-5", "sonnet 5.5": "claude-sonnet-5-5", "haiku 5.5": "claude-haiku-5-5",
@@ -58,7 +58,7 @@ MODEL_IDS = {
 }
 ENTRYPOINTS = ["cli", "claude-vscode", "claude-desktop"]
 
-# (リポ, ワークフロー, きっかけ, 平日1日の回数, 1回の分数)
+# (repo, workflow, trigger, runs per weekday, minutes per run)
 WORKFLOWS = [
     ("web-app", "CI", "pull_request", 14, 4),
     ("web-app", "CI", "push", 4, 4),
@@ -155,10 +155,10 @@ def github_actions(rng: random.Random) -> None:
         d = first + dt.timedelta(days=i)
         repos: dict[str, list] = {}
         for repo, wf, event, runs, per in WORKFLOWS:
-            # issues で起動する集計を途中の2週だけ動かし、ワークフロー別の表に増減を持たせる
+            # Run the issues-triggered report only in the middle 2 weeks, so the per-workflow table shows a rise and fall
             if wf == "issue-triage" and not first + dt.timedelta(days=7) <= d < first + dt.timedelta(days=21):
                 continue
-            # 平日の回数の目安を、月の分数が無料枠を超えて予算に収まる程度に置く
+            # Set the typical weekday run count so that monthly minutes exceed the free tier and stay within budget
             runs = max(1, round(runs * 0.45))
             n = runs if event == "schedule" else (rng.randint(0, runs * 2) if d.weekday() < 5 else rng.randint(0, 1))
             if n:

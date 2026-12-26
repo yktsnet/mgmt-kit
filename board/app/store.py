@@ -1,4 +1,4 @@
-"""読み込んだ値を置く SQLite。画面は読み込み口ではなく、ここだけを読む。"""
+"""SQLite holding the values read in. Pages read only from here, not from the source."""
 
 import sqlite3
 from pathlib import Path
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS files (
   modified TEXT NOT NULL,
   kind TEXT NOT NULL,
   error TEXT,
-  -- 最後に直した人。Drive からだけ取れる
+  -- Last editor. Available only from Drive
   modified_by TEXT
 );
 CREATE TABLE IF NOT EXISTS candidates (
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS candidates (
   file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   requisition TEXT NOT NULL,
-  -- 面接の判定が使う Ladder の版
+  -- Ladder version used by the interview verdicts
   version INTEGER NOT NULL,
   applied TEXT,
   source TEXT NOT NULL
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS interview_verdicts (
   PRIMARY KEY (email, seq, item),
   FOREIGN KEY (email, seq) REFERENCES interviews(email, seq) ON DELETE CASCADE
 );
--- 選考の段階と記録はアプリが持つ。シートから作り直す写しではないので、同期では消さない
+-- The app holds hiring stages and records. They are not copies rebuilt from sheets, so sync does not delete them
 CREATE TABLE IF NOT EXISTS candidate_stages (
   email TEXT PRIMARY KEY,
   stage TEXT NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS candidate_records (
   kind TEXT NOT NULL,
   body TEXT NOT NULL
 );
--- ここから下の設定（採用枠・定義・在籍者）はアプリが持つ。シートから作り直す写しではないので、同期では消さない
+-- The settings from here down (openings, definition, members) are held by the app. Not copies rebuilt from sheets, so sync does not delete them
 CREATE TABLE IF NOT EXISTS requisitions (
   name TEXT PRIMARY KEY,
   count INTEGER NOT NULL,
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS requisition_targets (
   value INTEGER NOT NULL,
   PRIMARY KEY (name, axis)
 );
--- usage の直近 WINDOW_DAYS 日の合計。人が書く値ではないので、集計のたびに作り直す
+-- usage totals for the last WINDOW_DAYS days. Not written by people, so rebuilt on every aggregation
 CREATE TABLE IF NOT EXISTS usage (
   email TEXT PRIMARY KEY,
   since TEXT NOT NULL,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS usage (
   skills INTEGER NOT NULL,
   issues_opened INTEGER NOT NULL
 );
--- 定義。版ごとに8軸×5段階の細目を持つ。前の版も消さず、前の版で付けた評価をそのまま読めるようにする
+-- Definition. Items of 8 axes x 5 levels per version. Old versions are kept so reviews made with them remain readable
 CREATE TABLE IF NOT EXISTS definition_items (
   version INTEGER NOT NULL,
   axis TEXT NOT NULL,
@@ -92,17 +92,17 @@ CREATE TABLE IF NOT EXISTS definition_items (
   evidence TEXT NOT NULL,
   PRIMARY KEY (version, axis, level, key)
 );
--- 在籍者の名簿と、評価する担当（Reviewer）の割り当て。担当は名簿の中の誰か
+-- Member roster and Reviewer assignments. A Reviewer is someone on the roster
 CREATE TABLE IF NOT EXISTS people (
   email TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   evaluator TEXT,
-  -- manager は評価を Approve でき、すべてを見られる
+  -- A manager can Approve reviews and see everything
   role TEXT NOT NULL DEFAULT 'member',
-  -- 採用（候補者・面接の所見）を見られる。manager は付けなくても見られる
+  -- Can see hiring (candidates, interview notes). A manager can without it
   hiring INTEGER NOT NULL DEFAULT 0
 );
--- 評価1件（評価される人1人・期1つ）と、細目ごとの判定
+-- One review (one reviewee, one period) and its per-item verdicts
 CREATE TABLE IF NOT EXISTS reviews (
   file_id TEXT PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
   email TEXT NOT NULL,
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS verdicts (
   note TEXT NOT NULL,
   PRIMARY KEY (file_id, item)
 );
--- 評価の状態と記録はアプリが持つ。シートから作り直す写しではないので、同期では消さない
+-- The app holds review states and records. They are not copies rebuilt from sheets, so sync does not delete them
 CREATE TABLE IF NOT EXISTS review_states (
   email TEXT NOT NULL,
   period TEXT NOT NULL,
@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS review_records (
   kind TEXT NOT NULL,
   body TEXT NOT NULL
 );
--- 次に上げる1軸。最も低い軸から出し、Reviewer か Manager が変えたときだけここに残す
+-- The one axis to raise next. Defaults to the lowest axis; stored only when the Reviewer or a Manager changes it
 CREATE TABLE IF NOT EXISTS growth_plans (
   email TEXT NOT NULL,
   period TEXT NOT NULL,
@@ -151,19 +151,19 @@ def connect(path: Path | str) -> sqlite3.Connection:
     db = sqlite3.connect(path, check_same_thread=False)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
-    # 候補者と面接はシートから作り直す写しなので、前の形（軸ごとの点）なら作り直す。
-    # 行の無い候補者のファイルは同期で読み直される
+    # Candidates and interviews are copies rebuilt from sheets, so recreate them if they have the old shape (scores per axis).
+    # Candidate files without rows are read again by sync
     cols = {r[1] for r in db.execute("PRAGMA table_info(candidates)")}
     rebuild = bool(cols) and "version" not in cols
     if rebuild:
         db.executescript("DROP TABLE IF EXISTS interviews; DROP TABLE candidates;")
     db.executescript(SCHEMA)
-    # 前の形の DB に残る、どこも読まない表と読み込みの記録を消す。記録の誤りは画面に出続けるので一緒に消す
+    # Drop tables and file records left in old-shape DBs that nothing reads. Their errors would stay on screen, so drop them together
     db.executescript(
         "DROP TABLE IF EXISTS scores; DROP TABLE IF EXISTS staff; DROP TABLE IF EXISTS personas;"
         "DELETE FROM files WHERE kind IN ('scoresheet', 'personas');"
     )
-    # 前の形で作った DB に、あとから足した列を足す
+    # Add columns introduced later to DBs created in an old shape
     cols = {r[1] for r in db.execute("PRAGMA table_info(files)")}
     if "modified_by" not in cols:
         db.execute("ALTER TABLE files ADD COLUMN modified_by TEXT")

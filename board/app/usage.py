@@ -1,7 +1,7 @@
-"""usage の日ごとの JSON を読み、在籍者ごとに直近の投入の量と作業の量を合計する。
+"""Read the daily usage JSON and total each member's recent input and output volume.
 
-Actions が作る MD は人が読むための表なので読まない。JSON の書式の正本は
-usage/tools/usage/claude-code/collect.py にある。
+The MD made by Actions is a table for people, so it is not read. The JSON format is defined in
+usage/tools/usage/claude-code/collect.py.
 """
 
 import datetime as dt
@@ -10,7 +10,7 @@ import sqlite3
 from collections import defaultdict
 from pathlib import Path
 
-# 日ごとの揺れをならすため、2週分を合計する
+# Total 2 weeks to smooth day-to-day variation
 WINDOW_DAYS = 14
 FIELDS = ("cost_usd", "active_seconds", "sessions", "commits", "pull_requests", "lines_added")
 
@@ -20,7 +20,7 @@ def _signature(files: list[Path]) -> str:
 
 
 def summarize(data_dir: Path, github: dict[str, str] | None = None) -> tuple[str, str, dict[str, dict]]:
-    """データの最後の日から WINDOW_DAYS 日を合計する。今日からではなく最後の日から数える。"""
+    """Total WINDOW_DAYS days up to the last day in the data, counting from that day, not from today."""
     days = []
     for p in sorted(data_dir.glob("*.json")):
         try:
@@ -39,7 +39,7 @@ def summarize(data_dir: Path, github: dict[str, str] | None = None) -> tuple[str
             continue
         for email, m in d.get("members", {}).items():
             row = out[email.lower()]
-            # render.py の cli_time_only と同じく、CLI の操作時間が記録された日はそれだけで数える
+            # Same as cli_time_only in render.py: a day with CLI active time recorded counts only that
             if "cli" in m.get("active_by_type", {}):
                 m = {**m, "active_seconds": m["active_by_type"]["cli"]}
             for f in FIELDS:
@@ -50,7 +50,7 @@ def summarize(data_dir: Path, github: dict[str, str] | None = None) -> tuple[str
             name = login_of.get(login)
             if not name:
                 continue
-            # issues は GitHub のアカウントで数えてあるので、名簿から名前に戻し、members のメールに合わせる
+            # issues are counted by GitHub account, so map back to names via the roster and match members' emails
             email = next((e for e in out if e.split("@")[0] == name), None)
             if email:
                 out[email]["issues_opened"] += counts.get("opened", 0)
@@ -58,7 +58,7 @@ def summarize(data_dir: Path, github: dict[str, str] | None = None) -> tuple[str
 
 
 def sync_usage(usage_dir: Path, db: sqlite3.Connection) -> bool:
-    """データが変わっていれば集計し直す。読み直したら True。"""
+    """Re-aggregate if the data changed. Return True if reread."""
     data_dir = usage_dir / "data"
     files = sorted(data_dir.glob("*.json")) if data_dir.is_dir() else []
     sig = _signature(files)

@@ -5,13 +5,13 @@ WORKDIR /app/board
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# board はリポの ladder.md（定義の初版）と usage の集計を、リポの中の位置で読む。
-# ビルドの文脈は board/ なので、リポのほかの部分は追加の文脈 repo から写す
+# board reads ladder.md (first version of the definition) and the usage data at their locations in the repo.
+# The build context is board/, so copy the rest of the repo from the additional context "repo"
 COPY --from=repo ladder/docs/ladder.md /app/ladder/docs/ladder.md
 COPY --from=repo usage/tools/usage /app/usage/tools/usage
 COPY . .
 
-# 設定・評価の状態・選考の段階・記録は SQLite にある。コンテナを作り直しても残るよう volume に置く
+# Settings, review states, hiring stages and records live in SQLite. Keep them in a volume so they survive recreating the container
 ENV BOARD_DB=/data/board.db
 VOLUME /data
 EXPOSE 8000

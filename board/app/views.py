@@ -1,4 +1,4 @@
-"""画面に出す値を SQLite から組み立てる。HTML は知らない。"""
+"""Build the values shown on pages from SQLite. Knows nothing about HTML."""
 
 import sqlite3
 from dataclasses import dataclass
@@ -12,10 +12,10 @@ LEVELS_DESC = (5, 4, 3, 2, 1)
 class DefinitionView:
     versions: list[int]
     version: int | None
-    # (段階, 軸) → 細目の並び
+    # (level, axis) → list of items
     cells: dict[tuple[int, str], list[sqlite3.Row]]
     count: int
-    # 評価か面接が使っている版は直せない
+    # A version used by a review or interview cannot be edited
     in_use: bool
 
 
@@ -39,7 +39,7 @@ class Assignment:
 
 
 def assignments(db: sqlite3.Connection) -> list[Assignment]:
-    """担当ごとに、評価する人を並べる。未割り当ての人は最後にまとめる。"""
+    """Group reviewees by Reviewer. Unassigned people go last."""
     people = db.execute("SELECT * FROM people ORDER BY name").fetchall()
     by_email = {p["email"]: p for p in people}
     groups: dict[str | None, list[sqlite3.Row]] = {}
@@ -70,16 +70,16 @@ def people(db: sqlite3.Connection) -> list[sqlite3.Row]:
     ).fetchall()
 
 
-# ---- 評価
+# ---- Reviews
 
 
 @dataclass
 class ReviewRow:
     email: str
     name: str
-    # 判定の埋まり方：not-started / in-progress / ready（段階が出そろった）
+    # How filled in the verdicts are: not-started / in-progress / ready (levels all determined)
     status: str
-    # アプリが持つ状態：draft / submitted / approved
+    # State held by the app: draft / submitted / approved
     state: str
     judged: int
     total: int
@@ -114,7 +114,7 @@ def _row(db: sqlite3.Connection, person: sqlite3.Row, file_id: str | None, perio
 
 
 def reviews(db: sqlite3.Connection, period: str | None, me: sqlite3.Row | None) -> list[ReviewerGroup]:
-    """Reviewer ごとの一覧。me が見られない人の行は出さず、行の無い Reviewer の区画も出さない。"""
+    """List per Reviewer. Omit rows me cannot see, and Reviewer frames with no rows."""
     from .access import can_see_review
 
     files = {r["email"]: r["file_id"] for r in db.execute("SELECT email, file_id FROM reviews WHERE period = ?", (period,))}
@@ -153,17 +153,17 @@ def review_detail(db: sqlite3.Connection, period: str, email: str):
     from .workflow import records, state_of
 
     st = state_of(db, email, period)
-    # Submit したあとでシートが直されたら、出した内容と画面の判定がずれている
+    # If the sheet was edited after Submit, what was submitted and the verdicts on screen differ
     edited_after = bool(st and sheet and st["state"] != "draft" and sheet["modified"] > st["at"])
     return {"person": person, "review": r, "row": row, "cells": cells, "sheet": sheet, "state": st, "edited_after": edited_after, "records": records(db, email, period)}
 
 
 def counts_skills(item) -> bool:
-    """Evidence がスキルの使用回数を指す B の細目。根拠の欄に usage のスキルの回数を添える。"""
+    """Items of B whose Evidence refers to skill usage counts. The usage skill count is added to their rationale."""
     return item["axis"] == "B" and "スキル" in item["evidence"] and "回数" in item["evidence"]
 
 
-# ---- 現在地
+# ---- Now tab
 
 
 @dataclass
@@ -176,12 +176,12 @@ class NowRow:
     suggested: str | None
     chosen: str | None
     chosen_by: str | None
-    # 次に上げる軸を決める役。まだ決めていないときに名前を出す
+    # Who decides the next axis. Their name is shown while undecided
     reviewer_name: str | None
 
 
 def next_axis(levels: dict) -> str | None:
-    """最も低い軸。未観測と途中の軸は選ばない。同じ低さなら A から順に選ぶ。"""
+    """The lowest axis. Unobserved and pending axes are not chosen. Ties go in order from A."""
     from .parse import AXES
 
     decided = [(r.level, a) for a in AXES if (r := levels.get(a)) and not r.pending and r.level is not None]
@@ -189,9 +189,9 @@ def next_axis(levels: dict) -> str | None:
 
 
 def now(db: sqlite3.Connection, me: sqlite3.Row | None) -> tuple[list[NowRow], list[tuple[str, list[str]]]]:
-    """me が見られる在籍者ごとの次に上げる1軸と、L2 で止まっている人たち。利用状況の図と表は usage_report が作る。
+    """The next axis for each member me can see, and the people stuck at L2. usage_report builds the usage charts and tables.
 
-    本人の行は出すが、評価が Approved になるまでは段階と次に上げる軸を空けておく。
+    Own row is shown, but level and next axis stay blank until the review is Approved.
     """
     from .access import can_see_person, can_see_review
 
@@ -208,8 +208,8 @@ def now(db: sqlite3.Connection, me: sqlite3.Row | None) -> tuple[list[NowRow], l
         if rv:
             r = _row(db, p, rv["file_id"], rv["period"])
             levels, level, period = r.levels, r.level, rv["period"]
-            # L2 の判定文は型が強制するものだけで書いてあるので、L2 で止まるのは型の欠陥を指す（ladder/docs/scoring.md）。
-            # L3 から上で止まるのは、上の段階ほど届きにくいだけなので数えない
+            # L2 statements contain only what the workflows enforce, so being stuck at L2 points to a flaw in the workflow (ladder/docs/scoring.md).
+            # Being stuck at L3 or above is not counted, since higher levels are just harder to reach
             for a, res in levels.items():
                 if not res.pending and res.level == 1:
                     stops.setdefault(a, []).append(p["name"])
@@ -226,7 +226,7 @@ def now(db: sqlite3.Connection, me: sqlite3.Row | None) -> tuple[list[NowRow], l
     return rows, together
 
 
-# ---- 採用
+# ---- Hiring
 
 
 @dataclass
@@ -236,9 +236,9 @@ class CandidateRow:
     requisition: str
     stage: str
     levels: dict
-    # 求める高さに届いていない軸
+    # Axes below the required level
     short: list[str]
-    # 未観測か判定の途中で、次の面接で聞く軸
+    # Axes unobserved or pending, to ask about in the next interview
     ask: list[str]
     interviews: int
 
@@ -246,10 +246,10 @@ class CandidateRow:
 @dataclass
 class Opening:
     requisition: sqlite3.Row | None
-    # 軸 → 求める高さ。求めない軸は入れない
+    # Axis → required level. Axes not required are omitted
     target: dict[str, int]
     rows: list[CandidateRow]
-    # 選考の段階 → 人数
+    # Hiring stage → number of people
     counts: dict[str, int]
 
 
@@ -278,7 +278,7 @@ def _targets(db: sqlite3.Connection, name: str) -> dict[str, int]:
 
 
 def openings(db: sqlite3.Connection) -> list[Opening]:
-    """採用枠ごとに、求める高さと候補者の軸の段階を並べる。設定に無い枠の候補者は最後にまとめる。"""
+    """Per opening, lay out the required levels and candidates' axis levels. Candidates of openings not in Settings go last."""
     from .hiring import STAGES
 
     reqs = db.execute("SELECT * FROM requisitions ORDER BY rowid").fetchall()

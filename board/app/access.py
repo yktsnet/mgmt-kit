@@ -1,10 +1,10 @@
-"""誰が何を見られるか。一覧・1人のページ・現在地・API は、どれもここの決まりで絞る。
+"""Who can see what. Lists, person pages, the Now tab and the API all filter by these rules.
 
-- Manager はすべてを見られる
-- Member は、自分が Reviewer として担当する人の評価・記録と、Approved になった自分の評価だけを見られる
-- 採用（候補者・面接の所見）は、設定で採用を付けた人と Manager が見られる
-- 設定は Manager だけが見られ、直せる
-- タブは見られるものがある人にだけ出す。採用も担当も無い Member には現在地だけが出る
+- A Manager can see everything
+- A Member can see only the reviews and records of the people they are Reviewer for, and their own review once it is Approved
+- Hiring (candidates, interview notes) is visible to people granted Hiring in Settings and to Managers
+- Only a Manager can see and edit Settings
+- A tab is shown only to people who have something to see in it. A Member with no hiring and no reviewees gets only the Now tab
 """
 
 import sqlite3
@@ -17,7 +17,7 @@ def is_manager(me: sqlite3.Row | None) -> bool:
 
 
 def reviews_of(db: sqlite3.Connection, me: sqlite3.Row, email: str) -> bool:
-    """me が email の Reviewer か。"""
+    """Whether me is email's Reviewer."""
     return db.execute("SELECT 1 FROM people WHERE email = ? AND evaluator = ?", (email, me["email"])).fetchone() is not None
 
 
@@ -33,7 +33,7 @@ def can_see_review(db: sqlite3.Connection, me: sqlite3.Row | None, email: str, p
 
 
 def has_reviews(db: sqlite3.Connection, me: sqlite3.Row | None) -> bool:
-    """評価のタブを出すか。見られる評価が1件も無い人には出さない。"""
+    """Whether to show the reviews tab. Hidden from people with no visible review."""
     if me is None:
         return False
     if is_manager(me) or db.execute("SELECT 1 FROM people WHERE evaluator = ?", (me["email"],)).fetchone():
@@ -42,12 +42,12 @@ def has_reviews(db: sqlite3.Connection, me: sqlite3.Row | None) -> bool:
 
 
 def can_see_records(db: sqlite3.Connection, me: sqlite3.Row | None, email: str) -> bool:
-    """評価の記録（メモと状態の切り替え）。本人には、Approved になっても見せない。"""
+    """The review record (memos and state changes). Never shown to the reviewee, even once Approved."""
     return me is not None and (is_manager(me) or reviews_of(db, me, email))
 
 
 def can_see_person(db: sqlite3.Connection, me: sqlite3.Row | None, email: str) -> bool:
-    """現在地にその人の行を出すか。本人の行は利用状況のために出し、評価は can_see_review で別に絞る。"""
+    """Whether to show the person's row on the Now tab. Own row is shown for usage; the review is filtered separately by can_see_review."""
     return me is not None and (is_manager(me) or email == me["email"] or reviews_of(db, me, email))
 
 

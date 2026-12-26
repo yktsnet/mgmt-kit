@@ -1,7 +1,7 @@
-"""ログイン。Sign in with Google の ID トークンを確かめ、署名した Cookie でログインの状態を持つ。
+"""Login. Verify the ID token from Sign in with Google and keep the login state in a signed cookie.
 
-通すのは、許可した Google Workspace のドメインのアカウントで、在籍者にいる人だけである。
-デモでは Google を通らず、在籍者から1人を選んでログインする。
+Only accounts in the allowed Google Workspace domain that belong to someone on the roster get in.
+The demo skips Google: you pick one person from the roster and log in.
 """
 
 import base64
@@ -29,7 +29,7 @@ def issue(key: bytes, email: str, now: float | None = None) -> str:
 
 
 def verify(key: bytes, value: str | None, now: float | None = None) -> str | None:
-    """署名と期限が正しければメールを返す。"""
+    """Return the email if the signature and expiry are valid."""
     if not value or "." not in value:
         return None
     payload, sig = value.split(".", 1)
@@ -46,7 +46,7 @@ def verify(key: bytes, value: str | None, now: float | None = None) -> str | Non
 
 
 def verify_google(credential: str, client_id: str, domain: str) -> str | None:
-    """ID トークンを確かめ、許可したドメインの Workspace アカウントならメールを返す。"""
+    """Verify the ID token and return the email if it is a Workspace account in the allowed domain."""
     from google.auth.transport import requests as grequests
     from google.oauth2 import id_token
 
@@ -54,7 +54,7 @@ def verify_google(credential: str, client_id: str, domain: str) -> str | None:
         claims = id_token.verify_oauth2_token(credential, grequests.Request(), client_id)
     except ValueError:
         return None
-    # hd は Workspace のアカウントにだけ付く。メールの末尾だけで判定すると、個人の Google アカウントも通る
+    # Only Workspace accounts have hd. Checking just the email suffix would also let personal Google accounts through
     if claims.get("hd") != domain or not claims.get("email_verified"):
         return None
     email = str(claims.get("email", "")).lower()

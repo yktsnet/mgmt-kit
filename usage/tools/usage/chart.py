@@ -1,9 +1,9 @@
-"""集計ごとの render.py が使う、SVG のグラフの配色と部品。"""
+"""SVG chart colors and parts used by each report's render.py."""
 
 import math
 
-# 色は役割で持ち、ライトとダークで別の段を当てる（GitHub は <img> の SVG にも配色の設定を渡す）。
-# 系列の色は対象に固定し、並び順では塗り替えない
+# Colors are held by role, with separate shades for light and dark (GitHub passes the color scheme to <img> SVGs too).
+# Series colors are fixed to their subject, never reassigned by order
 SERIES = [
     ("#2a78d6", "#3987e5"), ("#eb6834", "#d95926"), ("#1baf7a", "#199e70"), ("#eda100", "#c98500"),
     ("#e87ba4", "#d55181"), ("#008300", "#008300"), ("#6250d6", "#9085e9"), ("#e34948", "#e66767"),
@@ -42,7 +42,7 @@ def svg(width: int, height: int, body: list[str]) -> str:
 
 
 def spread(ys: list[float], gap: float, top: float, bottom: float) -> list[float]:
-    """線の端の名前が重ならないよう、縦の位置を最小の間隔まで押し広げる。"""
+    """Push vertical positions apart to a minimum gap so names at line ends do not overlap."""
     order = sorted(range(len(ys)), key=lambda i: ys[i])
     placed = list(ys)
     limit = top - gap

@@ -1,4 +1,4 @@
-// 現在地のタブ。Edit のあいだだけ Next axis を選べ、選ぶとすぐ保存する
+// Now tab. Next axis can be chosen only during Edit, and is saved as soon as it is chosen
 (() => {
   document.querySelectorAll("select[data-growth]").forEach((sel) => {
     const before = sel.value;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""組織の private リポの GitHub Actions の実行記録から、日ごとの分数を data/<日付>.json に置く。"""
+"""Write daily minutes to data/<date>.json from the GitHub Actions run records of the org's private repos."""
 
 import argparse
 import concurrent.futures
@@ -17,15 +17,15 @@ from zoneinfo import ZoneInfo
 
 JST = ZoneInfo("Asia/Tokyo")
 DATA_DIR = Path(__file__).parent / "data"
-# 1:00 JST に前日分を取ると、日付の変わり目に走っていた run がまだ終わっていない。
-# 日曜と月曜は実行しないので、火曜の実行が金曜の分まで取り直せる日数にする
+# Fetching the previous day at 1:00 JST, runs spanning midnight have not finished yet.
+# No runs on Sunday and Monday, so use enough days for Tuesday's run to refetch back to Friday
 REFRESH_DAYS = 4
-# 無料枠の分数は OS ごとの倍率を掛けて減る
+# Free-tier minutes are consumed with a per-OS multiplier
 OS_MULTIPLIER = {"windows": 2, "macos": 10}
 
 
 class Unreadable(Exception):
-    """token の権限か見える範囲が足りず、リポの記録を読めない。"""
+    """The token lacks permission or visibility, so the repo's records cannot be read."""
 
 
 def get(token: str, path: str, params: dict | None = None) -> dict:
@@ -37,13 +37,13 @@ def get(token: str, path: str, params: dict | None = None) -> dict:
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
     })
-    # 千回単位で呼ぶので、途中で切れた接続や 5xx はやり直す
+    # Thousands of calls are made, so retry dropped connections and 5xx
     for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=60) as res:
                 return json.load(res)
         except urllib.error.HTTPError as e:
-            # 回数の上限も 403 で返るので、権限の不足と分けて止める
+            # Rate limits also return 403, so distinguish them from missing permission before stopping
             if e.code in (403, 404) and e.headers.get("x-ratelimit-remaining") != "0":
                 raise Unreadable(f"HTTP {e.code}: {e.read().decode(errors='replace')}") from e
             if e.code < 500 or attempt == 3:
@@ -67,13 +67,13 @@ def paged(token: str, path: str, key: str | None, params: dict | None = None) ->
 
 
 def private_repos(token: str, org: str) -> list[str]:
-    # public リポの Actions は課金されないので数えない
+    # Actions in public repos are not billed, so not counted
     repos = paged(token, f"orgs/{org}/repos", None, {"type": "all"})
     return sorted(r["name"] for r in repos if r["visibility"] != "public")
 
 
 def job_minutes(job: dict) -> int:
-    # self-hosted runner の分は課金されない
+    # Self-hosted runner time is not billed
     if job.get("runner_group_name") not in (None, "GitHub Actions") or "self-hosted" in job.get("labels", []):
         return 0
     if not job.get("started_at") or not job.get("completed_at"):
@@ -83,7 +83,7 @@ def job_minutes(job: dict) -> int:
         return 0
     labels = " ".join(job.get("labels", [])).lower()
     multiplier = next((m for os_name, m in OS_MULTIPLIER.items() if os_name in labels), 1)
-    # Billing と同じく、ジョブ1つごとに1分単位で切り上げる
+    # As Billing does, round each job up to whole minutes
     return math.ceil(seconds / 60) * multiplier
 
 
@@ -92,7 +92,7 @@ def collect_day(token: str, org: str, repos: list[str], day: dt.date, previous: 
     runs = []
     unreadable = []
     for repo in repos:
-        # 条件付きの一覧は 1,000 件までしか返らないので、1日ずつ取る
+        # Filtered listings return at most 1,000 entries, so fetch one day at a time
         window = f"{day}T00:00:00+09:00..{day}T23:59:59+09:00"
         try:
             runs += [(repo, run) for run in paged(token, f"repos/{org}/{repo}/actions/runs", "workflow_runs", {"created": window})]
@@ -102,7 +102,7 @@ def collect_day(token: str, org: str, repos: list[str], day: dt.date, previous: 
 
     def jobs_of(item):
         repo, run = item
-        # filter=all で再実行した回のジョブも数える
+        # filter=all also counts jobs from re-run attempts
         return item, paged(token, f"repos/{org}/{repo}/actions/runs/{run['id']}/jobs", "jobs", {"filter": "all"})
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
@@ -118,7 +118,7 @@ def collect_day(token: str, org: str, repos: list[str], day: dt.date, previous: 
         )
         for repo, by_key in rows.items()
     }
-    # 読めなかったリポは、前に取れていた分を残す。0 分で上書きすると、読めた日の記録まで消える
+    # For unreadable repos, keep what was fetched before. Overwriting with 0 minutes would erase records from days that were readable
     for repo in unreadable:
         if previous and repo in previous.get("repos", {}):
             result[repo] = previous["repos"][repo]
@@ -128,7 +128,7 @@ def collect_day(token: str, org: str, repos: list[str], day: dt.date, previous: 
 def needs_fetch(path: Path) -> bool:
     if not path.exists():
         return True
-    # unreadable が無いのは、全リポを読めたか確かめていない記録なので取り直す
+    # Without unreadable, the record was never checked for all repos being readable, so refetch
     unreadable = json.loads(path.read_text()).get("unreadable")
     return unreadable is None or bool(unreadable)
 
@@ -142,7 +142,7 @@ def main() -> None:
     token = os.environ.get("ORG_READ_TOKEN") or sys.exit("error: ORG_READ_TOKEN is not set")
     org = os.environ.get("GITHUB_ORG") or sys.exit("error: GITHUB_ORG is not set")
     yesterday = dt.datetime.now(JST).date() - dt.timedelta(days=1)
-    # 実行の記録は消えないので、data/ に無い日はここまで遡って埋める。月の見込みと4週の表に足りる先月の1日を既定にする
+    # Run records are never deleted, so backfill days missing from data/ back to this. Defaults to the 1st of last month, enough for the monthly projection and the 4-week table
     first_day = (dt.date.fromisoformat(os.environ["ACTIONS_FIRST_DAY"]) if os.environ.get("ACTIONS_FIRST_DAY")
                  else (yesterday.replace(day=1) - dt.timedelta(days=1)).replace(day=1))
     days = [args.date] if args.date else [
@@ -164,7 +164,7 @@ def main() -> None:
         unreadable.update(data["unreadable"])
         total = sum(r["minutes"] for rows in data["repos"].values() for r in rows)
         print(f"Wrote {day}.json ({total} minutes)")
-    # 書けた分は反映させたいが、欠けていることはジョブの失敗で気づけるようにする
+    # Apply what was written, but fail the job so the gap gets noticed
     if unreadable:
         sys.exit(f"error: could not read Actions runs of: {', '.join(sorted(unreadable))}. Grant Actions read access to the token.")
 

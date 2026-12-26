@@ -35,7 +35,7 @@ def client(tmp_path, monkeypatch):
 def test_next_axis_is_lowest_decided_axis():
     levels = {"A": AxisResult(3, False), "B": AxisResult(1, False), "C": AxisResult(None, False), "D": AxisResult(None, True)}
     assert next_axis(levels) == "B"
-    # 同じ低さなら A から
+    # Ties go from A
     assert next_axis({"A": AxisResult(2, False), "E": AxisResult(2, False)}) == "A"
     assert next_axis({}) is None
 
@@ -45,7 +45,7 @@ def test_page_shows_md_equivalent_charts_and_tables(client):
     for h in ("次に上げる1軸", "日ごとのトークン量", "日ごとの commit", "量と成果", "使い方"):
         assert f"<h2>{h}</h2>" in html
     assert html.count("<svg") == 2
-    # MD と同じく、トークン量の多い順（ダミーでは ben-carter が先頭）
+    # As in the MD, sorted by token volume (ben-carter is first in the dummy data)
     assert html.index('href="/now/ben-carter@example.com"') < html.index('href="/now/alice-walker@example.com"')
     assert "（未決定）" in html
     assert "B が L1 のまま L2 に届かない人が 2 人いる" in html
@@ -93,7 +93,7 @@ def test_average_is_smoothed_and_needs_three_people():
 
     days = [dt.date(2026, 4, i) for i in range(6, 11)]
     by_date = {d: {"members": {"a": {"tokens": v}, "b": {"tokens": 0}, "c": {"tokens": 0}}} for d, v in zip(days, (30, 0, 30, 0, 30), strict=True)}
-    # 日ごとの平均は 10, 0, 10, 0, 10。直前の日までと合わせてならす
+    # Daily averages are 10, 0, 10, 0, 10. Smoothed with all preceding days
     assert r.average(days, by_date, ["a", "b", "c"], "tokens") == [10, 5, 20 / 3, 5, 6]
     assert 'class="avg"' not in r.team_chart(days, by_date, ["a", "b"], "tokens", str)
     assert 'class="avg"' in r.team_chart(days, by_date, ["a"], "tokens", str, average_of=["a", "b", "c"])
@@ -101,7 +101,7 @@ def test_average_is_smoothed_and_needs_three_people():
 
 
 def md_table(title: str) -> tuple[list[str], dict[str, list[str]]]:
-    """usage の README.md の見出し title の下の表を、見出しの列と、名前ごとの行にする。"""
+    """Turn the table under heading title in usage's README.md into the header columns and rows by name."""
     text = USAGE_README.read_text(encoding="utf-8").split(f"### {title}\n", 1)[1]
     lines = [ln for ln in text.split("\n### ", 1)[0].splitlines() if ln.startswith("|")]
     cells = [[c.strip() for c in ln.strip("|").split("|")] for ln in lines]
@@ -113,7 +113,7 @@ def md_table(title: str) -> tuple[list[str], dict[str, list[str]]]:
 
 
 def html_table(page: str, title: str) -> tuple[list[str], dict[str, list[str]]]:
-    """現在地のページの見出し title の下の表を、md_table と同じ形にする。"""
+    """Turn the table under heading title on the Now page into the same shape as md_table."""
     part = page.split(f"<h2>{title}</h2>", 1)[1].split("</table>", 1)[0]
     text = lambda c: htmllib.unescape(re.sub(r"<[^>]+>", "", c)).strip()  # noqa: E731
     head = [text(c) for c in re.findall(r"<th[^>]*>(.*?)</th>", part, re.S)]
@@ -171,7 +171,7 @@ def next_rows(page: str) -> list[list[str]]:
     text = lambda c: " ".join(htmllib.unescape(re.sub(r"<[^>]+>", " ", c)).split())  # noqa: E731
     rows = []
     for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", part, re.S):
-        # 直すための select は Edit のあいだだけ出るので、読むときの文字だけを取る
+        # The select for editing shows only during Edit, so take only the reading text
         tr = re.sub(r'<select class="edit-only".*?</select>', "", tr, flags=re.S)
         rows.append([text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)])
     return rows
@@ -188,7 +188,7 @@ def test_now_sections_for_manager(client):
 
 def test_now_for_member_without_reviewees(tmp_path, monkeypatch):
     page = make(tmp_path, monkeypatch, "henry-ward").get("/now").text
-    # 自分の評価は Approved になるまで見られないので、段階も軸も出ない
+    # Own review is hidden until Approved, so neither level nor axis appears
     assert next_rows(page) == [["🦔 Henry Ward", "-", "評価が出てから", "-", "-"]]
     _, rows = html_table(page, "量と成果")
     assert list(rows) == ["henry-ward", "平均"]
@@ -198,7 +198,7 @@ def test_now_for_member_without_reviewees(tmp_path, monkeypatch):
 def test_no_average_on_screen_with_two_people(tmp_path, monkeypatch):
     import json
 
-    # render.py は親のディレクトリの chart.py を読むので、親ごと写す
+    # render.py reads chart.py from its parent directory, so copy the parent too
     shutil.copytree(USAGE_README.parent.parent, tmp_path / "usage", ignore=shutil.ignore_patterns("__pycache__"))
     usage = tmp_path / "usage" / "claude-code"
     for p in (usage / "data").glob("*.json"):

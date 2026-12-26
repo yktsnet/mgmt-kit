@@ -1,4 +1,4 @@
-"""読み込み口の一覧と SQLite を突き合わせ、更新日時が変わったファイルだけを読み直す。"""
+"""Compare the source listing with SQLite and reread only files whose modification time changed."""
 
 import logging
 import sqlite3
@@ -24,7 +24,7 @@ class SyncResult:
 
 
 def kind_of(ref: FileRef) -> str | None:
-    # reviews/<期>/<名前>
+    # reviews/<period>/<name>
     if ref.path.startswith(REVIEWS) and ref.path.count("/") == 2:
         return "review"
     if ref.path.startswith(CANDIDATES):
@@ -35,7 +35,7 @@ def kind_of(ref: FileRef) -> str | None:
 def sync(source: Source, db: sqlite3.Connection) -> SyncResult:
     result = SyncResult()
     refs = [r for r in source.list() if kind_of(r)]
-    # usage の JSON も files に入るので、シートの種類だけを突き合わせる
+    # usage JSON is also in files, so compare only the sheet kinds
     known = {
         row["id"]: row["modified"]
         for row in db.execute(f"SELECT id, modified FROM files WHERE kind IN ({','.join('?' * len(KINDS))})", KINDS)
@@ -47,8 +47,8 @@ def sync(source: Source, db: sqlite3.Connection) -> SyncResult:
             db.execute("DELETE FROM files WHERE id = ?", (file_id,))
             result.removed.append(file_id)
 
-        # 同じメールの候補者が2ファイルにあると、新しいほうに上書きされた古いほうは候補者の行を持たない。
-        # 新しいほうが消えたときに古いほうを読み直せるよう、行を持たない候補者のファイルも読み直す
+        # If two candidate files share an email, the older one, overwritten by the newer, has no candidate row.
+        # Also reread candidate files without rows, so the older one is restored when the newer one is deleted
         stale = {
             row["id"]
             for row in db.execute(
@@ -56,7 +56,7 @@ def sync(source: Source, db: sqlite3.Connection) -> SyncResult:
                 "AND id NOT IN (SELECT file_id FROM candidates)"
             )
         }
-        # 同じメールの古いほうは毎回読み直すことになるが、重なりは書き間違いなので数は少ない
+        # The older file with the same email gets reread every time, but duplicates are typos, so there are few
         changed = sorted(
             (r for r in refs if known.get(r.id) != r.modified or r.id in stale), key=lambda r: r.modified
         )
@@ -66,7 +66,7 @@ def sync(source: Source, db: sqlite3.Connection) -> SyncResult:
                 _store(db, ref, kind_of(ref), book)
                 result.read.append(ref.path)
             except SheetError as e:
-                # 1ファイルの書き間違いで全体を止めない。前に読めた値は消して、誤りを画面に出す
+                # A typo in one file must not stop everything. Delete its previously read values and show the error on screen
                 logger.warning("skip %s: %s", ref.path, e)
                 _upsert_file(db, ref, kind_of(ref), str(e))
                 _clear(db, ref.id)

@@ -9,7 +9,7 @@ from app.workflow import act, add_memo, allowed, records, state_of
 
 LADDER_MD = Path(__file__).resolve().parent.parent.parent / "ladder" / "docs" / "ladder.md"
 P = "2026-H2"
-GRACE = "grace-turner@example.com"  # Reviewer は emma-hughes
+GRACE = "grace-turner@example.com"  # Reviewer is emma-hughes
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def test_reviewer_submits_and_manager_approves(db):
     assert allowed(db, emma, GRACE, P, ready=True) == ["reopen"]
     assert allowed(db, alice, GRACE, P, ready=True) == ["approve", "reopen"]
     act(db, alice, GRACE, P, "approve", ready=True)
-    # Approved を戻せるのは Manager だけ
+    # Only a Manager can revert Approved
     assert allowed(db, emma, GRACE, P, ready=True) == []
     act(db, alice, GRACE, P, "reopen", ready=True)
     assert state_of(db, GRACE, P)["state"] == "draft"

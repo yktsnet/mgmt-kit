@@ -1,4 +1,4 @@
-"""評価の状態（Draft → Submitted → Approved）と記録。アプリが持ち、日時と誰がしたかを残す。"""
+"""Review state (Draft → Submitted → Approved) and record. Held by the app, with time and who did it."""
 
 import datetime as dt
 import sqlite3
@@ -6,7 +6,7 @@ import sqlite3
 from .parse import SheetError
 
 DRAFT, SUBMITTED, APPROVED = "draft", "submitted", "approved"
-# 操作 → (前の状態, 後の状態)
+# Action → (state before, state after)
 ACTIONS = {
     "submit": ((DRAFT,), SUBMITTED),
     "approve": ((SUBMITTED,), APPROVED),
@@ -24,7 +24,7 @@ def state_of(db: sqlite3.Connection, email: str, period: str) -> sqlite3.Row | N
 
 
 def allowed(db: sqlite3.Connection, me: sqlite3.Row, email: str, period: str, ready: bool) -> list[str]:
-    """me ができる操作。Submit は判定が出そろってから、Approve は Manager だけ。"""
+    """Actions me can take. Submit only once verdicts are all in; Approve only by a Manager."""
     person = db.execute("SELECT evaluator FROM people WHERE email = ?", (email,)).fetchone()
     is_manager = me["role"] == "manager"
     is_reviewer = person is not None and person["evaluator"] == me["email"]
@@ -82,7 +82,7 @@ def records(db: sqlite3.Connection, email: str, period: str) -> list[sqlite3.Row
 
 
 def set_next_axis(db: sqlite3.Connection, me: sqlite3.Row, email: str, period: str, axis: str) -> None:
-    """次に上げる1軸を決める。その人の Reviewer か Manager だけができ、決めたことは記録に残す。"""
+    """Set the one axis to raise next. Only the person's Reviewer or a Manager can, and it is recorded."""
     from .parse import AXES
 
     if axis not in AXES:

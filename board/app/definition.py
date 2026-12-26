@@ -1,6 +1,6 @@
-"""定義（Ladder）の細目。8軸×5段階の各マスを細目に分け、版ごとに持つ。
+"""Items of the definition (Ladder). Each cell of 8 axes x 5 levels is split into items, kept per version.
 
-定義はアプリが持つ。parse_definition は、行の形で受けた定義を確かめるのに使う。
+The app holds the definition. parse_definition validates a definition received as rows.
 """
 
 import re
@@ -29,7 +29,7 @@ class Item:
 
 
 def parse_definition(book: Book) -> dict[int, list[Item]]:
-    """版のシート（v1, v2, …）ごとに細目を返す。名前が vN でないシートは読まない。"""
+    """Return items per version sheet (v1, v2, ...). Sheets not named vN are ignored."""
     out = {}
     for title, rows in book.items():
         m = VERSION.fullmatch(title.strip())
@@ -57,7 +57,7 @@ def _version(title: str, rows: list) -> list[Item]:
             raise SheetError(f"{where}: 段階 must be L1-L5, got {r.get('段階')!r}")
         if not re.fullmatch(r"[a-z]", key):
             raise SheetError(f"{where}: 細目 must be one letter a-z, got {key!r}")
-        # 見出しを Evidence に変える前に作ったシートも読む
+        # Also read sheets created before the header was renamed to Evidence
         item = Item(axis, int(level_text), key, text, _text(r.get("Evidence", r.get("読むもの"))))
         if item.id in seen:
             raise SheetError(f"{where}: duplicate {item.id}")
@@ -73,11 +73,11 @@ def latest_version(db: sqlite3.Connection) -> int | None:
     return db.execute("SELECT max(version) FROM definition_items").fetchone()[0]
 
 
-# ---- ladder.md から初版を作る
+# ---- Build the first version from ladder.md
 
 
 def split_statement(text: str) -> list[str]:
-    """判定文を句点ごとに細目へ分ける。初版を作るときだけ使い、分け方はあとで人が設定で直す。"""
+    """Split a statement into items at each 。. Used only to build the first version; a person fixes the split later in Settings."""
     return [s.strip() + "。" for s in text.split("。") if s.strip()]
 
 
@@ -89,12 +89,12 @@ def from_ladder_md(text: str) -> list[Item]:
     axis = None
     for line in text.splitlines():
         if line.startswith("## "):
-            # 判定文の節の見出しは軸名だけで書かれ、記号を持たない
+            # Headings in the statement section are just the axis name, with no letter
             axis = BY_NAME.get(line[3:].strip())
             continue
         m = re.match(r"\|\s*L([1-5])\s*\|(.+?)\|(.+?)\|\s*$", line)
         if axis and m:
-            # シートを直すのは Markdown を書かない人なので、コードの印は外す
+            # The people editing sheets do not write Markdown, so strip code marks
             level, statement, evidence = (int(m.group(1)), *(g.replace("`", "").strip() for g in m.group(2, 3)))
             for i, part in enumerate(split_statement(statement)):
                 items.append(Item(axis, level, "abcdefghijklmnopqrstuvwxyz"[i], part, evidence))

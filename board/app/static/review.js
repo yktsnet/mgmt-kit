@@ -1,4 +1,4 @@
-// 1人の評価のページ。状態の切り替えとメモの追加を API に送り、読み直す
+// One person's review page. Sends state changes and new memos to the API, then reloads
 (() => {
   const me = document.currentScript;
   const base = `/api/reviews/${encodeURIComponent(me.dataset.period)}/${encodeURIComponent(me.dataset.email)}`;

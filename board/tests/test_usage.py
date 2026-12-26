@@ -62,7 +62,7 @@ def test_active_time_counts_only_cli_when_recorded():
     }}
     out = r.cli_time_only(day)["members"]
     assert out["a@example.com"]["active_seconds"] == 300
-    # 種類別の記録が無い日は、合計をそのまま使う
+    # On days without per-type records, use the total as is
     assert out["b@example.com"]["active_seconds"] == 500
 
 

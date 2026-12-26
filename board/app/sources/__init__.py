@@ -1,19 +1,19 @@
-"""シートの読み込み口。Drive の上でも手元のフォルダでも、同じ形で一覧と中身を返す。"""
+"""Sheet sources. Drive and a local folder both return the listing and contents in the same shape."""
 
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-# シート名 → 行の並び。セルの値は読み込み口ごとの型のまま渡し、解釈は parse に任せる
+# Sheet name → list of rows. Cell values keep each source's types; parse interprets them
 Book = dict[str, list[list[Any]]]
 
 
 @dataclass(frozen=True)
 class FileRef:
     id: str
-    # ルートのフォルダからの相対パス。拡張子は付けない（Drive のスプレッドシートには拡張子が無い）
+    # Path relative to the root folder, without extension (Drive spreadsheets have none)
     path: str
     modified: str
-    # 最後に直した人の名前。手元のフォルダでは分からない
+    # Name of the last editor. Unknown for a local folder
     modified_by: str = ""
 
 

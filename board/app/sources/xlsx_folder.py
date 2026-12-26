@@ -1,4 +1,4 @@
-"""手元のフォルダに置いた .xlsx を読む。デモとテストで Drive の代わりに使う。"""
+"""Read .xlsx files in a local folder. Used in place of Drive in the demo and tests."""
 
 import datetime as dt
 from pathlib import Path
@@ -15,7 +15,7 @@ class XlsxFolderSource:
     def list(self) -> list[FileRef]:
         refs = []
         for p in sorted(self.root.rglob("*.xlsx")):
-            # Excel が保存中に作るロックファイル
+            # Lock file Excel creates while saving
             if p.name.startswith("~$"):
                 continue
             rel = p.relative_to(self.root).with_suffix("").as_posix()

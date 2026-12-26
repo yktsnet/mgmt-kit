@@ -1,4 +1,4 @@
-// 候補者のページ。選考の段階の切り替えとメモの追加を API に送り、読み直す
+// Candidate page. Sends hiring stage changes and new memos to the API, then reloads
 (() => {
   const me = document.currentScript;
   const base = `/api/hiring/${encodeURIComponent(me.dataset.email)}`;

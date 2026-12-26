@@ -74,7 +74,7 @@ def test_verify_google_checks_workspace_domain(monkeypatch):
     claims = {"hd": "example.com", "email_verified": True, "email": "A@example.com"}
     monkeypatch.setattr(id_token, "verify_oauth2_token", lambda *a, **k: claims)
     assert auth.verify_google("t", "cid", "example.com") == "a@example.com"
-    # 個人の Google アカウントには hd が無い
+    # Personal Google accounts have no hd
     monkeypatch.setattr(id_token, "verify_oauth2_token", lambda *a, **k: {**claims, "hd": None})
     assert auth.verify_google("t", "cid", "example.com") is None
     monkeypatch.setattr(id_token, "verify_oauth2_token", lambda *a, **k: {**claims, "email_verified": False})
@@ -88,10 +88,10 @@ def google_login(c, monkeypatch, email):
 
 def test_first_google_login_adds_member_outside_demo(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch, BOARD_GOOGLE_CLIENT_ID="cid", BOARD_DEMO="0")
-    # デモでないときはログインの Cookie に Secure が付く
+    # Outside the demo, the login cookie has Secure
     c.base_url = "https://testserver"
     assert google_login(c, monkeypatch, "new.person@example.com").status_code == 303
-    # 担当も採用も無い Member なので、現在地のタブだけが出る
+    # A Member with no reviewees and no hiring, so only the Now tab is shown
     html = c.get("/now").text
     assert ">new.person<" in html and 'href="/settings"' not in html and 'href="/hiring"' not in html
     assert c.get("/settings").status_code == 403
@@ -99,14 +99,14 @@ def test_first_google_login_adds_member_outside_demo(tmp_path, monkeypatch):
 
 def test_managers_env_makes_manager_and_never_demotes(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch, BOARD_GOOGLE_CLIENT_ID="cid", BOARD_DEMO="0", BOARD_MANAGERS=" Boss@example.com ,other@example.com")
-    # デモでないときはログインの Cookie に Secure が付く
+    # Outside the demo, the login cookie has Secure
     c.base_url = "https://testserver"
     assert google_login(c, monkeypatch, "boss@example.com").status_code == 303
     assert c.get("/settings").status_code == 200
     google_login(c, monkeypatch, "member@example.com")
     r = c.post("/api/people", json={"email": "member@example.com", "role": "manager"})
     assert r.status_code == 403
-    # Manager が設定で Member を Manager に上げても、次のログインで Member に戻さない
+    # Even after a Manager promotes a Member to Manager in Settings, the next login does not demote them
     google_login(c, monkeypatch, "boss@example.com")
     assert c.post("/api/people", json={"email": "member@example.com", "role": "manager"}).status_code == 200
     google_login(c, monkeypatch, "member@example.com")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""New Relic から Claude Code の利用状況を日本時間の1日単位で取り出し、data/<日付>.json に置く。"""
+"""Fetch Claude Code usage from New Relic per day in Japan time and write it to data/<date>.json."""
 
 import argparse
 import datetime as dt
@@ -15,12 +15,12 @@ from zoneinfo import ZoneInfo
 
 JST = ZoneInfo("Asia/Tokyo")
 DATA_DIR = Path(__file__).parent / "data"
-# New Relic の無料枠の保存期間（8日）に収め、取りこぼした日を次の実行で埋める
+# Stay within the retention of New Relic's free tier (8 days) and fill missed days on the next run
 BACKFILL_DAYS = 7
 
 METRICS = {
     "tokens": "sum(claude_code.token.usage)",
-    # 人が操作していた時間（type = 'user'）はターミナルしか記録せず、VS Code 拡張と並べられないので数えない
+    # Human active time (type = 'user') is recorded only by the terminal and cannot be compared with the VS Code extension, so it is not counted
     "active_seconds": "filter(sum(claude_code.active_time.total), WHERE type = 'cli')",
     "sessions": "sum(claude_code.session.count)",
     "cost_usd": "sum(claude_code.cost.usage)",
@@ -47,7 +47,7 @@ def nerdgraph(key: str, query: str) -> dict:
 def query_day(
     key: str, account: int, day: dt.date, domain: str, select: str, facet: str, source: str = "Metric", where: str = ""
 ) -> list[dict]:
-    # Team 以外のアカウント（試験に使った個人のアカウントなど）を混ぜない
+    # Do not mix in non-Team accounts (such as personal accounts used for trials)
     nrql = (
         f"FROM {source} SELECT {select} WHERE user.email LIKE '%@{domain}' {where} FACET {facet} "
         f"SINCE '{day} 00:00:00' UNTIL '{day + dt.timedelta(days=1)} 00:00:00' "
@@ -70,9 +70,9 @@ def github_search(token: str, q: str) -> list[dict]:
             with urllib.request.urlopen(req, timeout=60) as res:
                 body = json.load(res)
         except urllib.error.HTTPError as e:
-            # 422 は、トークンから組織のリポが見えないときにも返る。理由は本文にしか無い
+            # 422 is also returned when the token cannot see the org's repos. Only the body says why
             raise RuntimeError(f"GitHub search failed with HTTP {e.code}: {e.read().decode(errors='replace')}") from e
-        # 検索の API は1分に30回までなので、続けて呼ぶときに間を空ける
+        # The search API allows 30 calls per minute, so space out consecutive calls
         time.sleep(2.5)
         if body.get("incomplete_results"):
             sys.exit(f"error: GitHub search timed out and returned partial results: {q}")
@@ -83,7 +83,7 @@ def github_search(token: str, q: str) -> list[dict]:
 
 
 def collect_issues(token: str, org: str, day: dt.date) -> dict:
-    """その日に立てた Issue と、閉じられた Issue を、立てた人の GitHub アカウント別に数える。"""
+    """Count Issues opened that day, and those closed, by the GitHub account of the opener."""
     window = f"{day}T00:00:00+09:00..{day}T23:59:59+09:00"
     counts: dict[str, dict[str, int]] = {}
     for field, qualifier in (("opened", "created"), ("closed", "closed")):
@@ -93,7 +93,7 @@ def collect_issues(token: str, org: str, day: dt.date) -> dict:
     return dict(sorted(counts.items()))
 
 
-# 内訳ごとに (メトリクス, 値の名前, FACET する属性, 絞り込み) を持つ。FACET の先頭は常に user.email
+# Each breakdown has (metric, value name, FACET attributes, filter). The first FACET is always user.email
 BREAKDOWNS = {
     "entrypoints": ("claude_code.active_time.total", "active_seconds", ["app.entrypoint"], "AND type = 'cli'"),
     "active_by_type": ("claude_code.active_time.total", "active_seconds", ["type"], ""),
@@ -103,7 +103,7 @@ BREAKDOWNS = {
 
 
 def attr(v: object) -> str:
-    # 属性の無い記録は、NRQL が null か "(null)" で返す。effort はモデルが対応しないと付かない
+    # NRQL returns records lacking an attribute as null or "(null)". effort is absent when the model does not support it
     return "none" if v in (None, "(null)", "") else str(v)
 
 
@@ -130,8 +130,8 @@ def collect_day(key: str, account: int, day: dt.date, domain: str) -> dict:
             else:
                 bucket = members[email][field]
                 bucket[attr(keys[0])] = bucket.get(attr(keys[0]), 0) + v
-    # スキルの回数はメトリクスに無く、ログの skill_activated イベントにしか残らない。
-    # ログが1件も届いていない人は、使わなかったのではなく送信設定がログを送っていないので None にする
+    # Skill counts are not in metrics, only in the skill_activated log events.
+    # Someone with no logs at all did not necessarily use none; their export settings do not send logs, so use None
     logged = {
         row["user.email"]
         for row in query_day(key, account, day, domain, "count(*) AS count", "user.email", source="Log")
@@ -157,14 +157,14 @@ def main() -> None:
     args = parser.parse_args()
 
     key = os.environ.get("NEW_RELIC_USER_KEY") or sys.exit("error: NEW_RELIC_USER_KEY is not set")
-    # New Relic は自動で保存用のアカウントも作るので、ID は推測せずに指定させる
+    # New Relic also creates an account for storage automatically, so require the ID instead of guessing
     account = int(os.environ.get("NEW_RELIC_ACCOUNT_ID") or sys.exit("error: NEW_RELIC_ACCOUNT_ID is not set"))
-    # Team のアカウントのメールアドレスのドメイン。試験に使った個人のアカウントなどを混ぜない
+    # Email domain of Team accounts. Keeps out personal accounts used for trials and the like
     domain = os.environ.get("EMAIL_DOMAIN") or sys.exit("error: EMAIL_DOMAIN is not set")
 
     yesterday = dt.datetime.now(JST).date() - dt.timedelta(days=1)
     backfill = [yesterday - dt.timedelta(days=i) for i in range(BACKFILL_DAYS)]
-    # 土日分は表にも図にも出さないので取らない
+    # Weekends appear in neither tables nor charts, so do not fetch them
     days = [args.date] if args.date else [d for d in backfill if d.weekday() < 5]
 
     DATA_DIR.mkdir(exist_ok=True)
@@ -181,7 +181,7 @@ def main() -> None:
         print("ORG_READ_TOKEN is not set. Skipping issue counts.")
         return
     org = os.environ.get("GITHUB_ORG") or sys.exit("error: GITHUB_ORG is not set")
-    # GitHub の記録は消えないので、Issue の数が無い日は New Relic の保存期間に関係なく遡って埋める
+    # GitHub records are never deleted, so backfill days missing Issue counts regardless of New Relic retention
     for path in sorted(DATA_DIR.glob("*.json")):
         data = json.loads(path.read_text())
         day = dt.date.fromisoformat(data["date"])
@@ -190,7 +190,7 @@ def main() -> None:
         try:
             data["issues"] = collect_issues(token, org, day)
         except RuntimeError as e:
-            # New Relic の分は書き終えているので、表の作り直しとコミットは続けさせる（usage.yml）
+            # The New Relic data is already written, so let the table rebuild and commit proceed (usage.yml)
             print(f"::error::{e}")
             sys.exit(1)
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")

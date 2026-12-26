@@ -1,4 +1,4 @@
-"""DriveSource を、Drive API と Sheets API の応答の形を真似た偽のセッションで確かめる。"""
+"""Check DriveSource with a fake session that mimics the response shapes of the Drive API and Sheets API."""
 
 from app.hiring import parse_candidate
 from app.sources.drive import FOLDER, SPREADSHEET, DriveSource
@@ -61,7 +61,7 @@ class FakeSession:
         if "drive/v3" in url:
             q = params["q"]
             if "'root'" in q:
-                # 1ページ目と2ページ目に分けて、ページ送りを通す
+                # Split into pages 1 and 2 to exercise pagination
                 if "pageToken" not in params:
                     return Response({"files": [{"id": "f1", "name": "candidates", "mimeType": FOLDER, "modifiedTime": "x"}], "nextPageToken": "p2"})
                 return Response({"files": [{"id": "doc", "name": "memo", "mimeType": "application/vnd.google-apps.document", "modifiedTime": "x"}]})
