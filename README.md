@@ -131,7 +131,7 @@ rm -rf claude-code/{data,members,charts} github-actions/{data,charts} claude-cod
 
 - usage は GitHub で Issue と PR を中心に仕事を進め、Claude Code を使うチームを前提にする。GitLab や別のエージェントで進めた仕事は評価できない
 - 候補者には利用データが無いので、usage は在籍者にだけ当てる
-- Board が約束する振る舞いと、それを守るテストは [保証の一覧](docs/guarantees.md)（英語）にある。一覧はテストの直前の `Guarantee:` コメントから書き出す。載っていない振る舞いは予告なく変わりうる
+- Board が約束する振る舞いと、それを守るテストは [保証の一覧](docs/guarantees.md)（英語）にある。一覧はテストの直前の `Guarantee:` コメントから書き出す。人は一覧を通して読まない。知りたいことを聞けば、エージェントが一覧を引き、約束の文と守っているテストを示して答える。載っていない振る舞いは予告なく変わりうる
 - サンプルの人・リポ・データはすべて架空である。usage のダミーデータは `scripts/sample-usage.py` が作り、続けて各集計の `render.py` で表とグラフを作り直す
 
 ## Docs
