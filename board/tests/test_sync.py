@@ -33,7 +33,7 @@ def db():
 
 
 def touch_later(path: Path) -> None:
-    # 更新日時を確実に進める。ファイルシステムによっては秒より細かく記録しない
+    # Make sure the modification time advances. Some file systems do not record finer than a second
     t = time.time() + 10
     os.utime(path, (t, t))
 
@@ -64,7 +64,7 @@ def test_samples_load(drive, db):
 def test_latest_interview_wins_per_item(drive, db):
     seed(db, LADDER_MD, demo=False)
     sync(XlsxFolderSource(drive), db)
-    # 1回目 A4 B3 D4 F3、2回目 B4 C2 E3 G3 H3。B は2回目、A・D・F は1回目の判定が残る
+    # 1st: A4 B3 D4 F3, 2nd: B4 C2 E3 G3 H3. B keeps the 2nd verdicts; A, D and F keep the 1st
     assert levels(db, "liam-price@example.com") == {"A": 4, "B": 4, "C": 2, "D": 4, "E": 3, "F": 3, "G": 3, "H": 3}
 
 
@@ -135,10 +135,10 @@ def test_duplicate_email_keeps_newer_file(drive, db):
     req = "SELECT requisition FROM candidates WHERE email = 'noah-reed@example.com'"
     sync(src, db)
     assert db.execute(req).fetchone()[0] == "リード"
-    # 何も変えずにもう一度回しても、古いほうに戻らない
+    # Running again with no change does not revert to the older one
     sync(src, db)
     assert db.execute(req).fetchone()[0] == "リード"
-    # 新しいほうを消すと、古いほうが戻る
+    # Deleting the newer one brings back the older one
     newer.unlink()
     sync(src, db)
     assert db.execute(req).fetchone()[0] == "開発"
@@ -208,7 +208,7 @@ def test_score_rejects(v):
     [
         (dt.datetime(2026, 3, 2), dt.date(2026, 3, 2)),
         ("2026/03/02", dt.date(2026, 3, 2)),
-        # Sheets の日付の通し番号
+        # Sheets date serial number
         ({"serial_date": 46083}, dt.date(2026, 3, 2)),
         (None, None),
     ],
@@ -240,7 +240,7 @@ def test_old_candidate_tables_are_rebuilt_and_read_again(drive, tmp_path):
     db = connect(path)
     assert "version" in {r[1] for r in db.execute("PRAGMA table_info(candidates)")}
     assert "hiring" in {r[1] for r in db.execute("PRAGMA table_info(people)")}
-    # 更新日時は変わっていないが、行の無い候補者のファイルとして読み直す
+    # The modification time is unchanged, but it is reread as a candidate file without rows
     assert "candidates/noah-reed" in sync(src, db).read
 
 

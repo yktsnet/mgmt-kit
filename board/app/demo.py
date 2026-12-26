@@ -1,6 +1,6 @@
-"""デモの架空の在籍者と採用枠と、候補者の選考の段階。名前は usage のダミーの名簿と同じにして、usage と突き合わせられるようにする。
+"""Fictional demo members and openings, and candidates' hiring stages. Names match the usage dummy roster so they can be joined with usage.
 
-scripts/make_samples.py も、評価や候補者のダミーを作るときにここを使う。
+scripts/make_samples.py also uses this to build the dummy reviews and candidates.
 """
 
 from dataclasses import dataclass
@@ -11,22 +11,22 @@ STAFF = [
     "alice-walker", "emma-hughes", "ben-carter", "henry-ward", "chloe-evans",
     "felix-grant", "daniel-brooks", "grace-turner", "isla-morgan", "jack-foster",
 ]
-# 3人の Reviewer がそれぞれ3人ずつを評価する。alice-walker は Reviewer がいない
+# 3 Reviewers each review 3 people. alice-walker has no Reviewer
 EVALUATORS = {
     "emma-hughes": "alice-walker", "ben-carter": "alice-walker", "daniel-brooks": "alice-walker",
     "chloe-evans": "emma-hughes", "felix-grant": "emma-hughes", "grace-turner": "emma-hughes",
     "henry-ward": "daniel-brooks", "isla-morgan": "daniel-brooks", "jack-foster": "daniel-brooks",
 }
 MANAGERS = {"alice-walker"}
-# 名前の頭文字の動物。デモで人を見分けやすくする
+# Animal matching the name's initial. Makes people easy to tell apart in the demo
 ANIMALS = {
     "alice-walker": "🐊", "emma-hughes": "🐘", "ben-carter": "🐻", "henry-ward": "🦔", "chloe-evans": "🐱",
     "felix-grant": "🦊", "daniel-brooks": "🐬", "grace-turner": "🦒", "isla-morgan": "🦎", "jack-foster": "🐆",
 }
-# 面接官を務める人に、採用を見られるようにする。Manager は付けなくても見られる
+# Give interviewers access to hiring. Managers have it without being granted
 HIRING = {"emma-hughes", "daniel-brooks", "grace-turner"}
 
-# 候補者が通った選考の段階。最後がいまの段階で、応募のままの人は入れない
+# Hiring stages each candidate has passed. The last is the current one; those still at 応募 are omitted
 CANDIDATE_STAGES = {
     "liam-price": ["書類選考", "一次面接", "最終面接"],
     "mia-collins": ["書類選考", "一次面接", "最終面接", "内定"],
@@ -35,7 +35,7 @@ CANDIDATE_STAGES = {
     "sophie-lane": ["書類選考", "一次面接", "不採用"],
 }
 
-# (枠, 人数, 参照ペルソナ, A〜H)。None は求めない軸
+# (opening, headcount, reference persona, A-H). None is an axis that is not required
 REQUISITIONS = [
     ("リード", 1, "L4", [4, 4, None, 3, None, 3, None, None]),
     ("開発", 2, "L3", [3, 3, None, None, 2, 3, 2, 2]),

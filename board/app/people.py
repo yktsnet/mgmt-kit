@@ -1,4 +1,4 @@
-"""在籍者の名簿と、評価する担当（Reviewer）の割り当て。アプリが持ち、parse_people は行の形で受けた名簿を確かめるのに使う。"""
+"""The roster and Reviewer assignments. The app holds them; parse_people validates a roster received as rows."""
 
 from dataclasses import dataclass
 
@@ -12,7 +12,7 @@ PEOPLE_HEADER = ["メール", "氏名", "担当"]
 class Person:
     email: str
     name: str
-    # 評価する担当のメール。空なら未割り当て
+    # Email of the Reviewer. Empty means unassigned
     evaluator: str
 
 

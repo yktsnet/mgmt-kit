@@ -36,7 +36,7 @@ def test_settings_shows_definition_assignments_and_requisitions(client):
     assert "性能・運用・移行の欠落を要件に対して指摘できる。" in html
     assert "Unassigned" in html and "Alice Walker" in html
     assert "リード" in html
-    # 読む表示と編集の部品は、区画の Edit で切り替える
+    # Reading view and editing controls are switched by the frame's Edit
     assert 'data-action="edit"' in html and 'class="btn link add edit-only"' in html
 
 
@@ -59,7 +59,7 @@ def test_role_and_reviewer_change(client):
     assert client.post("/api/people", json={"email": "jack-foster@example.com", "evaluator": "jack-foster@example.com"}).status_code == 400
 
 
-# ---- 画面の中身と幅
+# ---- Page contents and widths
 
 
 def test_demo_login_lists_people_with_roles_and_tabs(client):
@@ -76,7 +76,7 @@ def test_demo_login_lists_people_with_roles_and_tabs(client):
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
-    """幅を確かめるため、デモを本物のポートで立てる。"""
+    """Run the demo on a real port to check widths."""
     uvicorn = pytest.importorskip("uvicorn")
     tmp = tmp_path_factory.mktemp("widths")
     shutil.copytree(BOARD / "samples" / "drive", tmp / "drive")
@@ -110,14 +110,14 @@ def browser():
     with sync_api.sync_playwright() as p:
         try:
             b = p.chromium.launch()
-        except Exception as e:  # ブラウザを入れていない環境では確かめられない
+        except Exception as e:  # Cannot be checked where no browser is installed
             pytest.skip(f"chromium is not available: {e}")
         yield b
         b.close()
 
 
 WIDTHS = {1440: 900, 2560: 1440, 390: 844}
-# (ログインする人, 画面)。None はログインしない
+# (login user, page). None means not logged in
 SCREENS = [
     (None, "/login"),
     ("alice-walker", "/reviews"),

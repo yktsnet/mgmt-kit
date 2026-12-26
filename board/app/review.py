@@ -1,6 +1,6 @@
-"""評価のシートを読み、細目ごとの判定から軸の段階と本人の段階を出す。
+"""Read review sheets and derive axis levels and the person's level from per-item verdicts.
 
-形の正本は docs/sheets.md の「評価」、段階の決め方は ladder/docs/ladder.md にある。
+The format is defined in "評価" of docs/sheets.md, and how levels are decided in ladder/docs/ladder.md.
 """
 
 import sqlite3
@@ -12,10 +12,10 @@ from .sources import Book
 
 PASS, FAIL, UNOBSERVED = "○", "×", "未観測"
 VERDICTS = (PASS, FAIL, UNOBSERVED)
-# 手で打つときの書き方の揺れを受ける
+# Accept variations in hand-typed marks
 ALIASES = {"o": PASS, "○": PASS, "〇": PASS, "x": FAIL, "×": FAIL, "✕": FAIL, "未観測": UNOBSERVED, "-": UNOBSERVED}
 REVIEW_HEADER = ["軸", "段階", "細目", "判定文", "判定", "根拠"]
-# L1 は下限で、できない状態を書いてあるので判定しない
+# L1 is the floor and describes what someone cannot do, so it gets no verdict
 JUDGED_LEVELS = (2, 3, 4, 5)
 
 
@@ -25,7 +25,7 @@ class Review:
     period: str
     version: int
     reviewer: str
-    # "A-L3-a" → (判定, 根拠)。判定の空欄は入れない
+    # "A-L3-a" → (verdict, rationale). Blank verdicts are omitted
     verdicts: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
@@ -54,7 +54,7 @@ def parse_version(value) -> int:
 
 
 def parse_verdicts(rows: list, sheet: str) -> dict[str, tuple[str, str]]:
-    """1行に細目1つの表から、判定の入った細目だけを返す。評価のシートと面接のシートで同じ形を使う。"""
+    """From a table with one item per row, return only items with a verdict. Review and interview sheets share this format."""
     out = {}
     for i, r in enumerate(_table(rows), start=2):
         raw = _text(r.get("判定"))
@@ -70,17 +70,17 @@ def parse_verdicts(rows: list, sheet: str) -> dict[str, tuple[str, str]]:
 
 @dataclass
 class AxisResult:
-    # 段階。未観測なら None
+    # Level. None if unobserved
     level: int | None
-    # 判定の空欄が残っていて、段階がまだ決まらない
+    # Blank verdicts remain and the level is not yet decided
     pending: bool
 
 
 def axis_result(items: list[Item], verdicts: dict[str, str], axis: str) -> AxisResult:
-    """L2 から順に、マスの細目がすべて ○ なら上がる。× があれば手前で止まる。
+    """Starting at L2, move up while every item in the cell is ○. An × stops below that cell.
 
-    × と空欄が同じマスにあれば、× で止まる（上のマスは判定しなくても段階が決まる）。
-    L2 に未観測があれば、その軸は未観測とする。
+    If a cell has both × and blanks, stop at the × (the level is decided without judging higher cells).
+    If L2 has an unobserved item, the axis is unobserved.
     """
     level = 1
     for lv in JUDGED_LEVELS:
@@ -98,7 +98,7 @@ def axis_result(items: list[Item], verdicts: dict[str, str], axis: str) -> AxisR
 
 
 def person_level(results: dict[str, AxisResult]) -> int | None:
-    """本人の段階は A と B の低いほう。どちらかが未観測か途中なら決まらない。"""
+    """The person's level is the lower of A and B. Undecided if either is unobserved or pending."""
     a, b = results["A"], results["B"]
     if a.pending or b.pending or a.level is None or b.level is None:
         return None
@@ -106,7 +106,7 @@ def person_level(results: dict[str, AxisResult]) -> int | None:
 
 
 def template_rows(items: list[Item]) -> list[list]:
-    """評価のシートの「評価」の中身。判定するのは L2〜L5 の細目だけ。"""
+    """Contents of the review sheet's "評価". Only L2-L5 items are judged."""
     rows = [REVIEW_HEADER]
     for x in sorted(items, key=lambda x: (x.axis, x.level, x.key)):
         if x.level in JUDGED_LEVELS:
@@ -127,7 +127,7 @@ def store_review(db: sqlite3.Connection, file_id: str, review: Review) -> None:
 
 
 def results_for(db: sqlite3.Connection, file_id: str) -> tuple[dict[str, AxisResult], int, int]:
-    """評価1件の、軸ごとの結果と、判定した細目の数と、判定する細目の数。"""
+    """Per-axis results of one review, with the number of items judged and to be judged."""
     r = db.execute("SELECT version FROM reviews WHERE file_id = ?", (file_id,)).fetchone()
     verdicts = dict(db.execute("SELECT item, verdict FROM verdicts WHERE file_id = ?", (file_id,)).fetchall())
     return results_of(db, r["version"], verdicts)

@@ -2,8 +2,8 @@ name: Usage reports
 
 on:
   schedule:
-    # 火〜土の 1:00 JST。前日分が New Relic に出そろってから取る。
-    # 土日分は表にも図にも出さないので、日・月の実行は飛ばす
+    # 1:00 JST Tuesday to Saturday, after the previous day's data is complete in New Relic.
+    # Weekends appear in neither tables nor charts, so skip the Sunday and Monday runs
     - cron: "0 16 * * 1-5"
   workflow_dispatch:
     inputs:
@@ -35,11 +35,11 @@ jobs:
           ORG_READ_TOKEN: ${{ secrets.ORG_READ_TOKEN }}
           DATE: ${{ inputs.date }}
         run: python tools/usage/claude-code/collect.py ${DATE:+--date "$DATE" --force}
-      # Issue の数が取れずに Collect が落ちても、New Relic の分は書けているので反映する
+      # Even if Collect fails to get Issue counts, the New Relic data is already written, so apply it
       - name: Render
         if: ${{ !cancelled() }}
         run: python tools/usage/claude-code/render.py
-      # Actions の実行記録は消えないので、日・月の実行を飛ばしても次の実行で土日の分まで埋まる
+      # Actions run records are never deleted, so the next run fills in the weekend despite the skipped Sunday and Monday runs
       - name: Collect Actions minutes
         if: ${{ !cancelled() }}
         env:

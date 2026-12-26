@@ -1,4 +1,4 @@
-// 設定の画面。区画ごとに Edit で編集に切り替え、Done で読む表示に戻す。設定はアプリが持ち、保存は API に送る
+// Settings page. Edit switches a frame to editing and Done back to reading. The app holds the settings; saves go to the API
 (() => {
   const toast = document.getElementById("toast");
   let timer;
@@ -16,7 +16,7 @@
     return data;
   }
 
-  // 書き戻したあとは読み直した内容で描き直す。位置と、編集中だった区画は保つ
+  // After writing back, redraw with the reloaded content, keeping the position and the frame being edited
   const reload = (msg, keepEditing) => {
     sessionStorage.setItem("board-toast", msg);
     sessionStorage.setItem("board-scroll", String(window.scrollY));
@@ -127,7 +127,7 @@
     }
   });
 
-  // ---- Reviewer と Role と Hiring
+  // ---- Reviewer, Role and Hiring
   document.querySelectorAll('select[data-action="evaluator"], select[data-action="role"]').forEach((sel) => {
     const before = sel.value;
     sel.addEventListener("change", async () => {
@@ -153,7 +153,7 @@
     });
   });
 
-  // ---- Openings：行をまとめて Save で送る
+  // ---- Openings: send the rows together with Save
   document.querySelector('#requisitions [data-action="save-req"]')?.addEventListener("click", async () => {
     try {
       for (const tr of document.querySelectorAll("tr[data-req]")) {

@@ -1,4 +1,4 @@
-"""board のウェブアプリ。画面を開いたときに、前に読んでから sync_interval 秒たっていれば読み直す。"""
+"""The board web app. When a page is opened, reload if sync_interval seconds have passed since the last read."""
 
 import datetime as dt
 import logging
@@ -51,7 +51,7 @@ class Board:
                 sync(self.source, self.db)
                 sync_usage(self.cfg.usage_dir, self.db)
             except Exception:
-                # 読み込み口が一時的に落ちても、前に読めた値で画面を出す
+                # Even if the source is temporarily down, render with the last values read
                 logger.exception("sync failed")
             self.synced_at = time.monotonic()
             self.synced_label = dt.datetime.now().strftime("%H:%M:%S")
@@ -74,7 +74,7 @@ class ItemBody(BaseModel):
 
 
 def _when(iso: str | None) -> str:
-    """UTC の ISO 形式を、手元の時刻の「11/10 23:20」にする。"""
+    """Turn a UTC ISO timestamp into local time as "11/10 23:20"."""
     if not iso:
         return ""
     try:
@@ -139,7 +139,7 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
     def login_page(request: Request, error: str = ""):
         people = []
         if board.cfg.demo:
-            # デモでは、入る前に誰が何を見られるかが分かるようにする
+            # In the demo, show who can see what before logging in
             for p in board.db.execute("SELECT * FROM people ORDER BY rowid").fetchall():
                 reviewees = [r[0] for r in board.db.execute("SELECT name FROM people WHERE evaluator = ? ORDER BY rowid", (p["email"],))]
                 tabs = ["評価" if access.has_reviews(board.db, p) else None, "現在地", "採用" if access.can_hire(p) else None,
@@ -154,7 +154,7 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
 
     def signed_in(email: str):
         res = RedirectResponse("/", status_code=303)
-        # デモは http で開くので Secure を付けない
+        # The demo is served over http, so do not set Secure
         res.set_cookie(auth.COOKIE, auth.issue(board.cfg.session_key, email), max_age=auth.SESSION_TTL, httponly=True, samesite="lax", secure=not board.cfg.demo)
         return res
 
@@ -177,7 +177,7 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
 
     @app.post("/auth/demo")
     def auth_demo(request: Request, email: str = Form(...)):
-        # デモのときだけ開く入口。Google を通らない
+        # Entry point open only in the demo. Skips Google
         if not board.cfg.demo:
             raise HTTPException(404)
         if not known(email):
@@ -281,7 +281,7 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
             return forbidden()
         return apply(lambda db: workflow.add_memo(db, me, email, period, body.body))
 
-    # ---- 採用
+    # ---- Hiring
 
     @app.get("/hiring", response_class=HTMLResponse)
     def hiring_page(request: Request):
@@ -331,7 +331,7 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
         )
 
     def apply(fn, *args):
-        """設定を直す。決まりに合わなければ 400 を返す。"""
+        """Edit settings. Return 400 if the change breaks the rules."""
         try:
             with board.lock:
                 result = fn(board.db, *args)

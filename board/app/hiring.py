@@ -1,7 +1,7 @@
-"""候補者のシートを読み、面接の細目の判定から候補者の軸の段階を出す。選考の段階と記録はアプリが持つ。
+"""Read candidate sheets and derive candidates' axis levels from interview item verdicts. The app holds hiring stages and records.
 
-シートの形の正本は docs/sheets.md の「候補者」、段階の決め方は評価と同じ（review.py）、
-候補者に当てる手順は ladder/docs/hiring.md にある。
+The sheet format is defined in "候補者" of docs/sheets.md, levels are decided as in reviews (review.py),
+and the procedure for applying them to candidates is in ladder/docs/hiring.md.
 """
 
 import datetime as dt
@@ -27,7 +27,7 @@ class Interview:
     date: dt.date | None
     interviewer: str
     note: str
-    # "A-L3-a" → (判定, 根拠)
+    # "A-L3-a" → (verdict, rationale)
     verdicts: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
@@ -67,14 +67,14 @@ def parse_candidate(book: Book) -> Candidate:
         if seq in interviews:
             raise SheetError(f"面接 row {i}: duplicate 回 {seq}")
         interviews[seq] = Interview(seq, to_date(r.get("日付")), _text(r.get("面接官")).lower(), _text(r.get("所見")))
-    # 面接1・面接2… のシートに、評価のシートと同じ形で細目ごとの判定を書く
+    # Sheets 面接1, 面接2, ... hold per-item verdicts in the same format as the review sheet
     for title, rows in book.items():
         m = INTERVIEW_SHEET.fullmatch(title.strip())
         if not m:
             continue
         seq = int(m.group(1))
         verdicts = parse_verdicts(rows, title.strip())
-        # テンプレートの空の「面接1」は、まだ面接していないことを表す
+        # The template's empty 面接1 means no interview has happened yet
         if verdicts or seq in interviews:
             interviews.setdefault(seq, Interview(seq, None, "", "")).verdicts = verdicts
 
@@ -114,7 +114,7 @@ def store_candidate(db: sqlite3.Connection, file_id: str, modified: str, c: Cand
 
 
 def latest_verdicts(db: sqlite3.Connection, email: str) -> dict[str, sqlite3.Row]:
-    """細目ごとに、判定の入っている最も新しい面接の行。面接で聞かなかった細目は前の面接の判定が残る。"""
+    """Per item, the row from the latest interview with a verdict. Items not asked again keep the earlier interview's verdict."""
     out = {}
     for r in db.execute("SELECT * FROM interview_verdicts WHERE email = ? ORDER BY seq", (email,)):
         out[r["item"]] = r
@@ -126,7 +126,7 @@ def results(db: sqlite3.Connection, email: str, version: int) -> tuple[dict[str,
     return results_of(db, version, verdicts)
 
 
-# ---- 選考の段階と記録
+# ---- Hiring stages and records
 
 
 def stage_of(db: sqlite3.Connection, email: str) -> sqlite3.Row | None:
@@ -139,7 +139,7 @@ def current_stage(db: sqlite3.Connection, email: str) -> str:
 
 
 def _reopen_to(db: sqlite3.Connection, email: str) -> str:
-    """不採用・辞退の前にいた段階。記録が無ければ最初の段階に戻す。"""
+    """The stage before 不採用 or 辞退. Falls back to the first stage if there is no record."""
     for r in db.execute("SELECT body FROM candidate_records WHERE email = ? AND kind = 'stage' ORDER BY at DESC, id DESC", (email,)):
         if r["body"] not in CLOSED:
             return r["body"]
@@ -147,7 +147,7 @@ def _reopen_to(db: sqlite3.Connection, email: str) -> str:
 
 
 def moves(db: sqlite3.Connection, email: str) -> list[str]:
-    """いまの段階から移れる段階。順に1つ進めるか、不採用・辞退で閉じる。閉じたものは前の段階に戻せる。"""
+    """Stages reachable from the current one: advance one step, or close with 不採用 or 辞退. A closed one can return to its previous stage."""
     stage = current_stage(db, email)
     if stage == "入社":
         return []
@@ -155,7 +155,7 @@ def moves(db: sqlite3.Connection, email: str) -> list[str]:
         return [_reopen_to(db, email)]
     i = STAGES.index(stage)
     nxt = [STAGES[i + 1]]
-    # 内定のあとは、こちらから不採用にすることは無い
+    # After an offer, we never reject from our side
     return nxt + (["辞退"] if stage == "内定" else ["不採用", "辞退"])
 
 

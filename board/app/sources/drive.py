@@ -1,7 +1,7 @@
-"""Drive のフォルダにあるスプレッドシートを、Drive API と Sheets API で読む。
+"""Read the spreadsheets in a Drive folder with the Drive API and Sheets API.
 
-認証はサービスアカウントで行い、読むフォルダをそのアカウントに共有しておく。
-ログインした人の権限では読まない。
+Authenticate as a service account, and share the folder to be read with that account.
+Nothing is read with the logged-in user's permissions.
 """
 
 from typing import Any
@@ -38,7 +38,7 @@ class DriveSource:
                 "q": f"'{folder_id}' in parents and trashed = false",
                 "fields": "nextPageToken, files(id, name, mimeType, modifiedTime, lastModifyingUser(displayName))",
                 "pageSize": 1000,
-                # 共有ドライブに置いたフォルダも読む
+                # Also read folders placed in shared drives
                 "supportsAllDrives": "true",
                 "includeItemsFromAllDrives": "true",
             }
@@ -90,7 +90,7 @@ def _cell(cell: dict) -> Any:
         return None
     if "numberValue" in value:
         n = value["numberValue"]
-        # 日付は数値（1899-12-30 からの日数）で返るので、書式の型で見分けて parse に渡す
+        # Dates come back as numbers (days since 1899-12-30), so detect them by format type and pass them to parse
         if cell.get("effectiveFormat", {}).get("numberFormat", {}).get("type") in ("DATE", "DATE_TIME"):
             return {"serial_date": n}
         return int(n) if float(n).is_integer() else n

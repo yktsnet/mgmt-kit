@@ -1,4 +1,4 @@
-"""シートを見出しの文字で読むための部品。parse_requisitions は、設定の採用枠を直すときの確かめに使う。"""
+"""Helpers for reading sheets by header text. parse_requisitions validates edits to the openings in Settings."""
 
 import datetime as dt
 from dataclasses import dataclass
@@ -6,7 +6,7 @@ from typing import Any
 
 from .sources import Book
 
-# 記号は ladder.md の軸の順に振る
+# Letters follow the axis order in ladder.md
 AXES = ("A", "B", "C", "D", "E", "F", "G", "H")
 AXIS_NAMES = {
     "A": "上流・提案と関係者調整",
@@ -71,7 +71,7 @@ def _sheet(book: Book, name: str) -> list[list[Any]]:
 
 
 def _table(rows: list[list[Any]]) -> list[dict[str, Any]]:
-    """1行目を見出しとして、残りの行を見出し → 値の辞書にする。空の行は飛ばす。"""
+    """Treat the first row as headers and turn the remaining rows into header → value dicts. Empty rows are skipped."""
     if not rows:
         return []
     header = [_text(h) for h in rows[0]]

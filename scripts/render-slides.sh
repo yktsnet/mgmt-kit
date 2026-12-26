@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# <dir>/slides.html を PDF に印刷し、<dir>/slides/ へページごとの PNG に書き出す。
-# 要るもの: chromium、pdftoppm（poppler）、Noto Sans CJK JP
+# Print <dir>/slides.html to PDF and export one PNG per page into <dir>/slides/.
+# Requires: chromium, pdftoppm (poppler), Noto Sans CJK JP
 set -euo pipefail
 
 if [ $# -ne 1 ] || [ ! -f "$1/slides.html" ]; then
@@ -18,7 +18,7 @@ chromium --headless --no-pdf-header-footer \
 rm -rf slides
 mkdir slides
 pdftoppm -png -scale-to-x 1600 -scale-to-y -1 "$tmp/slides.pdf" slides/
-# pdftoppm はページ数で桁を決めるので、01.png の形にそろえる
+# pdftoppm picks the digit width from the page count, so normalize to the 01.png form
 for f in slides/-*.png; do
   n=${f#slides/-}
   mv "$f" "slides/$(printf '%02d' "$((10#${n%.png}))").png"

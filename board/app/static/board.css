@@ -1,10 +1,10 @@
-/* 見た目の決まりはここだけに置く。配色は ladder/slides.html の紺・青緑・金に揃える */
+/* All look-and-feel rules live only here. Colors match the navy, teal and gold of ladder/slides.html */
 :root {
   --navy: #1B2A5E; --navy-2: #2A3B75; --teal: #1C6E8C; --gold: #B8860B; --crim: #9B2C2C;
   --bg: #F3F5F9; --surface: #FFFFFF; --head: #EEF2F8; --line: #D5DAE5;
   --ink: #1A1A1A; --muted: #6B7280; --teal-soft: #E4F0F4; --crim-soft: #F7E7E7;
   --radius: 4px;
-  /* 本文の幅の上限。広い画面では止めて、左右の余白を均等にする */
+  /* Maximum content width. Cap it on wide screens and keep the side margins even */
   --page: 1680px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -15,14 +15,14 @@ body {
 }
 @media (min-width: 1800px) { body { font-size: 15px; } }
 @media (min-width: 2200px) { :root { --page: 1920px; } body { font-size: 16px; } }
-/* 文字の色だけを変える。現在地の図の SVG が持つ .muted の 11px が、同じ文書の表にも当たるのを打ち消す */
+/* Change only the text color. Cancels the 11px of .muted in the Now tab's SVG charts also applying to tables in the same document */
 td.muted, span.muted, p.muted { color: var(--muted); font-size: inherit; }
 a { color: var(--teal); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code { font-family: "Noto Sans Mono CJK JP", ui-monospace, monospace; font-size: .9em; }
 button, select, input, textarea { font: inherit; color: inherit; }
 
-/* 上の帯：名前、タブ、右端に設定 */
+/* Top bar: name, tabs, Settings at the far right */
 .top { background: var(--navy); color: #fff; }
 .top .inner { max-width: var(--page); margin: 0 auto; padding: 0 24px; display: flex; align-items: stretch; gap: 4px; height: 48px; }
 .top .brand { color: #fff; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; margin-right: 24px; }
@@ -41,7 +41,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .pagehead .note { color: var(--muted); font-size: 13px; }
 .pagehead .meta { margin-left: auto; color: var(--muted); font-size: 12px; }
 
-/* 区画 */
+/* Frames */
 .frame { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .frame > .head {
   min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 6px 16px; flex-wrap: wrap;
@@ -52,10 +52,10 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .frame > .head .actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 .frame > .empty { padding: 16px; color: var(--muted); }
 
-/* 表 */
+/* Tables */
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-/* 列の少ない表は中身の幅に合わせる。区画いっぱいに広げると列の間が空きすぎる */
+/* Tables with few columns fit their content. Stretched across the frame, the columns drift too far apart */
 table.fit { width: auto; min-width: 0; }
 table.fit td, table.fit th { padding-right: 28px; }
 th, td { padding: 8px 14px; text-align: left; vertical-align: middle; }
@@ -72,7 +72,7 @@ tr.unassigned td:first-child { color: var(--crim); }
 .versions a, .versions b { padding: 2px 8px; border-radius: 3px; }
 .versions b { background: var(--head); color: var(--navy); }
 
-/* ボタンと入力 */
+/* Buttons and inputs */
 .btn {
   border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius);
   padding: 3px 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
@@ -90,7 +90,7 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--teal-soft);
 input[type=number] { width: 52px; text-align: center; }
 textarea { width: 100%; resize: vertical; min-height: 64px; line-height: 1.5; }
 
-/* 定義の軸×段階。行が段階（上が L5）、列が軸 */
+/* Definition grid of axis x level. Rows are levels (L5 on top), columns are axes */
 table.grid { table-layout: fixed; min-width: 960px; }
 table.grid thead th { white-space: normal; line-height: 1.4; }
 table.grid thead th .name { display: block; font-weight: 400; color: var(--muted); }
@@ -110,13 +110,13 @@ table.grid td { vertical-align: top; font-size: 13px; line-height: 1.55; border-
 .item.form .row .danger { margin-left: auto; }
 .add { margin: 4px 6px 0; font-size: 12px; }
 
-/* 読むときと直すときを分ける。区画に editing が付いているあいだだけ、直すための部品を出す */
+/* Separate reading from editing. Editing controls show only while the frame has .editing */
 .frame:not(.editing) .edit-only { display: none !important; }
 .frame.editing .read-only { display: none !important; }
 .frame.editing { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
 .frame.editing > .head { border-left-color: var(--teal); background: var(--teal-soft); }
 
-/* 保存の知らせ */
+/* Save notice */
 .toast {
   position: fixed; right: 24px; top: 60px; padding: 10px 16px; border-radius: var(--radius);
   background: var(--navy); color: #fff; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
@@ -141,7 +141,7 @@ table.grid td { vertical-align: top; font-size: 13px; line-height: 1.55; border-
   .top .me { margin-left: 8px; padding-left: 8px; }
 }
 
-/* 評価 */
+/* Reviews */
 .legend { color: var(--muted); font-size: 12px; }
 .pagehead h1 .back { color: var(--muted); font-weight: 400; }
 .status { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
@@ -160,7 +160,7 @@ table.grid td { vertical-align: top; font-size: 13px; line-height: 1.55; border-
 .item.blank { color: var(--muted); }
 .item.blank .mark::before { content: "·"; color: #B0B6C3; }
 
-/* ログイン */
+/* Login */
 .top .me { display: flex; align-items: center; gap: 10px; margin-left: 16px; padding-left: 16px; border-left: 1px solid rgba(255, 255, 255, .2); font-size: 13px; white-space: nowrap; }
 .top .me .btn.link { color: #fff; opacity: .75; font-size: 12px; }
 .top .me .btn.link:hover { opacity: 1; }
@@ -170,14 +170,14 @@ table.grid td { vertical-align: top; font-size: 13px; line-height: 1.55; border-
 .signin .pad { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .signin .error { color: var(--crim); background: var(--crim-soft); padding: 8px 12px; border-radius: var(--radius); }
 
-/* 評価の一覧。区画ごとに表を分けても列が揃うよう、列の幅を決め打ちにする */
+/* Review list. Fixed column widths keep columns aligned across the per-frame tables */
 table.roster { table-layout: fixed; }
 table.roster th:nth-child(1) { width: 26%; }
 table.roster th:nth-child(2) { width: 14%; }
 table.roster th:nth-child(3) { width: 10%; }
 .top a.brand:hover { text-decoration: none; opacity: .85; }
 
-/* 1人の評価のページ */
+/* One person's review page */
 .summary { display: grid; grid-template-columns: 160px 1fr auto; align-items: stretch; }
 .summary .level { display: flex; flex-direction: column; justify-content: center; padding: 16px 20px; border-right: 1px solid var(--line); background: var(--head); }
 .summary .level .label { font-size: 12px; color: var(--muted); }
@@ -208,7 +208,7 @@ table.roster th:nth-child(3) { width: 10%; }
   .summary .state { align-items: flex-start; border-top: 1px solid var(--line); }
 }
 
-/* 評価の状態と記録 */
+/* Review state and record */
 .status.ready { border-color: var(--teal); color: var(--teal); }
 .status.submitted { border-color: var(--navy); background: var(--head); color: var(--navy); }
 .status.approved { border-color: var(--navy); background: var(--navy); color: #fff; }
@@ -224,7 +224,7 @@ form.memo textarea { min-height: 40px; }
 .timeline .by { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .timeline .note { white-space: pre-wrap; }
 
-/* 現在地。usage の MD と同じく、観点ごとに列の少ない表を並べる */
+/* Now tab. As in the usage MD, stack tables with few columns, one per viewpoint */
 table.report { width: 100%; min-width: 520px; }
 table.report th:first-child, table.report td:first-child { width: 200px; }
 table.report td.num, table.report th.num { width: 110px; }
@@ -232,15 +232,15 @@ table.report td.num, table.report th.num { width: 110px; }
 @media (max-width: 1100px) { .pair { grid-template-columns: minmax(0, 1fr); } }
 .chart { padding: 12px 16px; overflow-x: auto; }
 .chart svg { display: block; width: 100%; min-width: 560px; max-width: 1200px; height: auto; margin: 0 auto; }
-/* 図は usage の MD と同じ SVG で、小さい文字は 11px で描かれる。縮めずに出す幅で 12px になるようにする */
+/* Charts are the same SVG as in the usage MD, with small text drawn at 11px. Show them unshrunk, at a width where it renders as 12px */
 .chart svg .muted, .chart svg .limit-text { font-size: 12px; }
 table.report.wide td:first-child, table.report.wide th:first-child { width: 180px; }
 .frame > .foot { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink); border-left: 3px solid var(--gold); }
 
-/* 1人の評価のページで記録を出さないとき */
+/* When a person's review page shows no record */
 .single { display: flex; flex-direction: column; gap: 16px; }
 
-/* 採用 */
+/* Hiring */
 .funnel { list-style: none; display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .funnel li { display: flex; align-items: baseline; gap: 6px; padding: 8px 16px; border-right: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .funnel li .n { font-size: 18px; font-weight: 700; color: var(--navy); }
@@ -260,18 +260,18 @@ tr.closed .stage { border-color: var(--line); color: var(--muted); }
 .summary .axis.short .want { color: var(--crim); }
 td.note { font-size: 13px; }
 
-/* 平均の行。人の行と見分けられるよう、上に線を引いて太字にする */
+/* Average row. A rule above and bold text set it apart from people's rows */
 tfoot tr.average td { border-top: 2px solid var(--line); background: var(--head); font-weight: 700; color: var(--navy); }
 .demo-login table { border: 1px solid var(--line); }
 .demo-login .person { font-size: 13px; padding: 4px 12px; }
 .demo-login .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .demo-login .chip { font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius); white-space: nowrap; }
-/* 役割のうち、特別な Manager と Hiring にだけ色を付ける */
+/* Among roles, color only the special ones: Manager and Hiring */
 .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 10px; }
 .badge.manager { background: var(--gold); color: #fff; }
 .badge.hiring { background: var(--teal); color: #fff; }
 
-/* 狭い画面。表は区画の中で横に送り、行の高さを揃える。図は縮めずに区画の中で横に送る */
+/* Narrow screens. Tables scroll sideways inside the frame with even row heights. Charts scroll sideways in the frame instead of shrinking */
 @media (max-width: 760px) {
   .pagehead h1 { white-space: normal; }
   .frame > .head h2 { white-space: normal; }
@@ -285,7 +285,7 @@ tfoot tr.average td { border-top: 2px solid var(--line); background: var(--head)
   th.ax, td.ax { width: auto; padding-left: 4px; padding-right: 4px; }
   th, td { padding: 8px 8px; }
 
-  /* Items は軸を列にした表をやめ、段階ごとに軸を縦に積む。細目の文と根拠は画面の幅で折り返す */
+  /* Items drops the axes-as-columns table and stacks axes vertically per level. Item text and rationale wrap at the screen width */
   table.grid, table.grid tbody, table.grid tr, table.grid td { display: block; width: 100%; min-width: 0; }
   table.grid thead { display: none; }
   table.grid tr { border-top: 1px solid var(--line); }
@@ -295,10 +295,10 @@ tfoot tr.average td { border-top: 2px solid var(--line); background: var(--head)
   table.grid td[data-axis]::before { content: attr(data-axis); display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin: 4px 0 2px; }
   table.grid td.none { display: none; }
 
-  /* 採用の一覧は、名前・選考の段階・軸の段階を残して畳む。届いていない軸は赤のセルで分かり、次に聞く軸は候補者のページに出る */
+  /* The hiring list collapses to name, hiring stage and axis levels. Red cells show unmet axes; axes to ask next are on the candidate page */
   .wide-only { display: none; }
   .stage { padding: 1px 6px; }
-  /* 8軸を名前・選考の段階と並べて390の幅に収めるため、軸の列の余白を詰める */
+  /* Tighten the axis column padding to fit 8 axes beside name and stage within a width of 390 */
   table.roster.hiring th.ax, table.roster.hiring td.ax { padding-left: 1px; padding-right: 1px; }
   table.roster.hiring td:first-child { white-space: normal; }
   table.roster.hiring .lv { min-width: 0; padding: 1px 3px; }
@@ -307,7 +307,7 @@ tfoot tr.average td { border-top: 2px solid var(--line); background: var(--head)
   .funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .funnel li { padding: 6px 10px; border-bottom: 1px solid var(--line); }
 
-  /* デモのログインは、1人を1枚に積む。名前と役割を1行目に、見られるタブと担当する人を下に出す */
+  /* Demo login stacks one card per person: name and role on the first line, visible tabs and reviewees below */
   .demo-login table, .demo-login tbody, .demo-login tr { display: block; }
   .demo-login thead { display: none; }
   .demo-login tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 8px; border-top: 1px solid var(--line); }

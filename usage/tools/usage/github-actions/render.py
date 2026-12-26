@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""data/ の日ごとの分数から、README.md の表、workflows.md、charts/ のグラフを作り直す。"""
+"""Regenerate the tables in README.md, workflows.md and the charts in charts/ from the daily minutes in data/."""
 
 import calendar
 import datetime as dt
@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
-# 集計のディレクトリから直接実行するので、共通の部品がある親を import の探索先に足す
+# Run directly from the report directory, so add the parent holding the shared parts to the import path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from chart import nice_max, spread, svg  # noqa: E402
 
@@ -20,11 +20,11 @@ DATA_DIR = ROOT / "data"
 CHART_DIR = ROOT / "charts"
 README = ROOT / "README.md"
 WORKFLOWS = ROOT / "workflows.md"
-# 組織のプランの無料枠（GitHub Free は 2,000 分、Team は 3,000 分）
+# Free minutes of the org's plan (GitHub Free 2,000 min, Team 3,000 min)
 FREE_MINUTES = 2000
-# 高いほうの単価で割る理由は docs/metrics.md にある
+# Why it divides by the higher unit price is explained in docs/metrics.md
 USD_PER_MINUTE = 0.008
-# 超過額の段。最後の段が予算なので、組織の予算に合わせる
+# Overage tiers. The last tier is the budget, so match it to the org's budget
 TIERS_USD = [0, 5, 10, 15]
 PACE_DAYS = 7
 DAILY_DAYS = 28
@@ -47,7 +47,7 @@ def total(day: dict | None, repo: str | None = None) -> int:
 
 
 class Plot:
-    # GitHub は画像を本文の幅まで縮めるが、広げはしない。文字が縮まずに読める大きさで描く
+    # GitHub shrinks images to the body width but never enlarges them. Draw at a size where text is readable without shrinking
     width, left, right, top, plot_h = 880, 64, 190, 24, 300
 
     def __init__(self, n: int, peak: float):
@@ -56,7 +56,7 @@ class Plot:
         self.height = self.top + self.plot_h + 44
         self.step = self.plot_w / max(n - 1, 1)
         self.body: list[str] = []
-        # 線の名前と目安線の名前を、右端に1列で並べる
+        # List the line names and guide line names in one column at the right edge
         self.ends: list[tuple[str, str, float]] = []
         for frac in (0, 0.25, 0.5, 0.75, 1):
             y = self.top + self.plot_h * (1 - frac)
@@ -135,7 +135,7 @@ def daily_chart(span: list[dt.date], by_date: dict[dt.date, dict], month_days: i
     p = Plot(len(span), max([*daily, tier_minutes(TIERS_USD[-1]) / month_days]) * 1.05)
     p.x_labels([f"{d.month}/{d.day}" if i == 0 or d.day == 1 else (str(d.day) if d.weekday() == 0 else "")
                 for i, d in enumerate(span)])
-    # 月の分数を暦日で割る。課金は土日も含めた月の合計で決まる
+    # Divide monthly minutes by calendar days. Billing is based on the monthly total including weekends
     for usd in TIERS_USD:
         p.limit(tier_minutes(usd) / month_days, f"{tier_name(usd)} {tier_minutes(usd) / month_days:.0f}")
     p.line(daily, "other", "当日")
@@ -153,7 +153,7 @@ def day_reaching(done: int, pace: float, limit: int, today: dt.date, month_end: 
 
 
 def workflows_page(by_date: dict[dt.date, dict], last: dt.date) -> str:
-    # 週は月曜始まり。最後の週は途中までになる
+    # Weeks start on Monday. The last week is partial
     monday = last - dt.timedelta(days=last.weekday())
     weeks = [monday - dt.timedelta(weeks=WEEKS - 1 - i) for i in range(WEEKS)]
     sums: dict[tuple[str, str, str], list[dict[str, int]]] = {}
@@ -213,7 +213,7 @@ def main() -> None:
     month_end = month.replace(day=month_days)
 
     this = cumulative(by_date, month, last)
-    # 先月の末にまたがって平均すると、月替わりに入れた削減が見込みに出ない。月初は今月の日数だけで割る
+    # Averaging across the end of last month would hide cuts made at the month change from the projection. Early in a month, divide by this month's days only
     pace_from = max(month, last - dt.timedelta(days=PACE_DAYS - 1))
     pace_days = (last - pace_from).days + 1
     pace = sum(total(by_date.get(pace_from + dt.timedelta(days=i))) for i in range(pace_days)) / pace_days

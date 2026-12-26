@@ -1,4 +1,4 @@
-"""役割と担当の組み合わせごとに、見られる・見られないを確かめる。
+"""For each combination of role and reviewer assignment, check what is and is not visible.
 
 デモの在籍者：alice-walker は Manager。emma-hughes は chloe-evans・felix-grant・grace-turner の Reviewer で、採用を見られる。
 grace-turner は誰の Reviewer でもなく、採用を見られる。ben-carter は誰の Reviewer でもなく、採用を見られない。
@@ -43,17 +43,17 @@ def approve_grace(app):
     assert login(app, "alice-walker").post(base, json={"action": "approve"}).status_code == 200
 
 
-# ---- 評価の1人のページ
+# ---- One person's review page
 
 
 @pytest.mark.parametrize(
     "viewer,subject,status",
     [
-        ("alice-walker", "grace-turner", 200),  # Manager はすべて
+        ("alice-walker", "grace-turner", 200),  # Manager sees everything
         ("alice-walker", "ben-carter", 200),
-        ("emma-hughes", "grace-turner", 200),  # 担当する人
-        ("emma-hughes", "ben-carter", 403),  # 担当しない人
-        ("grace-turner", "grace-turner", 403),  # 自分の評価は Approved まで見られない
+        ("emma-hughes", "grace-turner", 200),  # Their reviewee
+        ("emma-hughes", "ben-carter", 403),  # Not their reviewee
+        ("grace-turner", "grace-turner", 403),  # Own review is hidden until Approved
         ("ben-carter", "grace-turner", 403),
     ],
 )
@@ -74,7 +74,7 @@ def test_reopened_review_is_hidden_from_self_again(app):
     assert login(app, "grace-turner").get(review("grace-turner")).status_code == 403
 
 
-# ---- 評価の一覧
+# ---- Review list
 
 
 def links(html: str) -> set[str]:
@@ -93,7 +93,7 @@ def test_review_tab_is_hidden_when_nothing_to_see(app):
     assert ben.get("/reviews").status_code == 403
     assert 'href="/reviews"' not in ben.get("/now").text
     assert ben.get("/", follow_redirects=False).headers["location"] == "/now"
-    # 自分の評価が Approved になれば出る
+    # Own review appears once Approved
     grace = login(app, "grace-turner")
     assert grace.get("/reviews").status_code == 403
     approve_grace(app)
@@ -106,7 +106,7 @@ def test_unassigned_group_only_for_manager(app):
     assert "Reviewer 未割り当て" not in login(app, "emma-hughes").get("/reviews").text
 
 
-# ---- 評価の API
+# ---- Review API
 
 
 @pytest.mark.parametrize(
@@ -115,7 +115,7 @@ def test_unassigned_group_only_for_manager(app):
         ("alice-walker", "ben-carter", 200),
         ("emma-hughes", "grace-turner", 200),
         ("emma-hughes", "ben-carter", 403),
-        ("grace-turner", "grace-turner", 403),  # 本人は記録に書けない
+        ("grace-turner", "grace-turner", 403),  # The reviewee cannot write to the record
     ],
 )
 def test_memo_api(app, viewer, subject, status):
@@ -133,7 +133,7 @@ def test_growth_api_refuses_member_who_does_not_review(app):
     assert r.status_code == 400
 
 
-# ---- 現在地
+# ---- Now tab
 
 
 def now_rows(html: str) -> set[str]:
@@ -172,7 +172,7 @@ def test_now_member_page(app, viewer, subject, status):
     assert login(app, viewer).get(f"/now/{subject}@example.com").status_code == status
 
 
-# ---- 採用
+# ---- Hiring
 
 
 @pytest.mark.parametrize("viewer,status", [("alice-walker", 200), ("emma-hughes", 200), ("grace-turner", 200), ("ben-carter", 403)])
@@ -197,7 +197,7 @@ def test_hiring_flag_is_set_in_settings(app):
     assert ben.get("/hiring").status_code == 200
 
 
-# ---- 設定
+# ---- Settings
 
 
 @pytest.mark.parametrize(

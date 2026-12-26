@@ -12,7 +12,7 @@ from app.definition import from_ladder_md
 from app.main import create_app
 
 BOARD = Path(__file__).resolve().parent.parent
-# 細目の数は ladder.md の判定文の句点で決まるので、決め打ちせずに数える。L1 は判定しないので画面に出ない
+# The number of items depends on the 。 in ladder.md statements, so count instead of hardcoding. L1 is not judged, so not shown
 N_ITEMS = sum(x.level > 1 for x in from_ladder_md((BOARD.parent / "ladder" / "docs" / "ladder.md").read_text(encoding="utf-8")))
 
 
@@ -68,13 +68,13 @@ def test_submit_refused_while_in_progress(client):
     assert r.status_code == 400
 
 
-# ---- 画面の中身
+# ---- Page contents
 
 USAGE = BOARD.parent / "usage" / "tools" / "usage" / "claude-code"
 
 
 def readme_skills(name: str) -> tuple[str, str]:
-    """usage の README の「使い方」の表にあるスキルの回数と、README に書かれた期間。board を通さずに期待値を取る。"""
+    """Skill count from the "使い方" table in usage's README, and the period written there. Gets the expected value without going through board."""
     text = (USAGE / "README.md").read_text(encoding="utf-8")
     count = re.search(rf"^\| {name} \| ([^|]+?) \|", text, re.M).group(1)
     since, until = re.search(r"(\d{4}-\d\d-\d\d) 〜 (\d{4}-\d\d-\d\d) の平日", text).groups()
@@ -82,7 +82,7 @@ def readme_skills(name: str) -> tuple[str, str]:
 
 
 def items(html: str) -> dict[tuple[int, str, str], str]:
-    """Items の細目を (段階, 軸, 記号) ごとに、根拠の欄の文字にする。"""
+    """Items keyed by (level, axis, letter), as the text of the rationale cell."""
     out = {}
     grid = html.split('<table class="grid">', 1)[1].split("</table>", 1)[0]
     for lv, row in re.findall(r'<span class="lv">L(\d)</span></td>(.*?)</tr>', grid, re.S):
@@ -112,7 +112,7 @@ def test_skill_usage_only_on_b_items_counting_skills(client):
     assert with_usage == {(2, "B", "a"), (2, "B", "b"), (4, "B", "a"), (4, "B", "b")}
     for k in with_usage:
         assert f"usage スキル {count}（{span}）" in got[k]
-    # 段階・軸・細目の文は usage を足しても変わらない
+    # Adding usage does not change the level, axis or item text
     assert got[(2, "B", "a")].startswith("指示された手順を回し、標準の形の成果物を出せる。")
     assert len(got) == N_ITEMS
 

@@ -1,6 +1,6 @@
-"""設定（Ladder の定義と版、在籍者と Reviewer と役割と採用を見られるか、採用枠）を直す。設定はアプリが持ち、Drive には置かない。
+"""Edit settings (Ladder definition and versions, members with Reviewer, role and hiring access, openings). The app holds them, not Drive.
 
-直す前に、読むときと同じ決まりで確かめる。決まりに合わなければ SheetError を出す。
+Before editing, validate with the same rules as reading. Raise SheetError if the rules are broken.
 """
 
 import sqlite3
@@ -14,7 +14,7 @@ ROLES = ("member", "manager")
 REQ_HEADER = ["枠", "人数", "参照ペルソナ", *AXES]
 
 
-# ---- 定義
+# ---- Definition
 
 
 def _items(db: sqlite3.Connection, version: int) -> list[Item]:
@@ -23,7 +23,7 @@ def _items(db: sqlite3.Connection, version: int) -> list[Item]:
 
 
 def _check_unused(db: sqlite3.Connection, version: int) -> None:
-    # 評価や面接が使った版を直すと、その判定の前提があとから変わる
+    # Editing a version used by a review or interview would change the basis of those verdicts after the fact
     if version_in_use(db, version):
         raise SheetError(f"v{version} は評価か面接に使われているので直せない。New version を作ってから直す")
 
@@ -40,7 +40,7 @@ def _replace_version(db: sqlite3.Connection, version: int, items: list[Item]) ->
 
 
 def save_item(db: sqlite3.Connection, version: int, axis: str, level: int, key: str | None, text: str, evidence: str) -> None:
-    """細目を直す。key が無ければ、そのマスの次の文字で足す。"""
+    """Edit an item. Without a key, add it with the cell's next letter."""
     _check_unused(db, version)
     text = text.strip()
     if not text:
@@ -61,7 +61,7 @@ def delete_item(db: sqlite3.Connection, version: int, axis: str, level: int, key
 
 
 def new_version(db: sqlite3.Connection) -> int:
-    """最新の版を複製して、次の版を作る。"""
+    """Duplicate the latest version as the next one."""
     latest = db.execute("SELECT max(version) FROM definition_items").fetchone()[0]
     if latest is None:
         raise SheetError("複製する定義が無い")
@@ -75,7 +75,7 @@ def version_in_use(db: sqlite3.Connection, version: int) -> bool:
     ).fetchone() is not None
 
 
-# ---- 在籍者
+# ---- Members
 
 
 def _people_rows(db: sqlite3.Connection) -> list[sqlite3.Row]:
@@ -83,7 +83,7 @@ def _people_rows(db: sqlite3.Connection) -> list[sqlite3.Row]:
 
 
 def register(db: sqlite3.Connection, email: str, manager: bool) -> None:
-    """本物の Google で入った人を在籍者に載せる。初めてなら Member で載せ、manager なら Manager にする。Manager から下げはしない。"""
+    """Put someone who logged in with real Google on the roster. New people join as Member, or Manager if manager. Never demotes a Manager."""
     with db:
         db.execute(
             "INSERT INTO people (email, name, evaluator, role, hiring) VALUES (?, ?, NULL, 'member', 0) ON CONFLICT(email) DO NOTHING",
@@ -112,7 +112,7 @@ def set_person(db: sqlite3.Connection, email: str, evaluator: str | None = None,
             db.execute("UPDATE people SET hiring = ? WHERE email = ?", (int(hiring), email))
 
 
-# ---- 採用枠
+# ---- Openings
 
 
 def set_requisition(db: sqlite3.Connection, name: str, count: int, target: dict[str, int | None]) -> None:
@@ -126,11 +126,11 @@ def set_requisition(db: sqlite3.Connection, name: str, count: int, target: dict[
         db.executemany("INSERT INTO requisition_targets (name, axis, value) VALUES (?, ?, ?)", [(name, a, v) for a, v in req.target.items()])
 
 
-# ---- 最初の中身
+# ---- Initial contents
 
 
 def seed(db: sqlite3.Connection, ladder_md: Path, demo: bool) -> None:
-    """設定が空のときだけ入れる。定義の初版は ladder.md から作り、デモでは在籍者と採用枠のダミーも入れる。"""
+    """Insert only when settings are empty. Build the first definition version from ladder.md; in the demo, also insert dummy members and openings."""
     with db:
         if db.execute("SELECT 1 FROM definition_items LIMIT 1").fetchone() is None and ladder_md.is_file():
             db.executemany(

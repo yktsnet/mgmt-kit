@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""data/ の日ごとの集計から、README.md の全体の節と、members/ の個人ごとのページを作り直す。"""
+"""Regenerate the overall section of README.md and each person's page in members/ from the daily data in data/."""
 
 import datetime as dt
 import json
@@ -8,7 +8,7 @@ import sys
 from html import escape
 from pathlib import Path
 
-# 集計のディレクトリから直接実行するので、共通の部品がある親を import の探索先に足す
+# Run directly from the report directory, so add the parent holding the shared parts to the import path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from chart import SERIES, nice_max, spread, svg  # noqa: E402
 
@@ -19,13 +19,13 @@ MEMBER_DIR = ROOT / "members"
 README = ROOT / "README.md"
 ACCOUNTS = ROOT / "github.json"
 MEMBER_DAYS = 28
-# 平均の線をならす幅。平日だけを並べるので、5で1週間になる
+# Smoothing window for the average line. Only weekdays are listed, so 5 is one week
 SMOOTH_DAYS = 5
-# 平均を出す最少の人数。2人だと、平均と自分の値から相手の値が割り出せる
+# Minimum people needed to show an average. With 2, the other's value could be derived from the average and one's own
 AVERAGE_MIN = 3
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 MODEL_FAMILIES = ["opus", "sonnet", "haiku", "fable"]
-# 起動して設定を確かめただけの日を、使った日に数えない
+# Do not count a day spent only launching and checking settings as an active day
 MIN_USED_TOKENS = 100_000
 QUERY_SOURCES = {"main": "メイン", "subagent": "サブエージェント", "auxiliary": "補助"}
 WEEKDAY_NAMES = "月火水木金土日"
@@ -47,7 +47,7 @@ def load() -> list[dict]:
 
 
 def cli_time_only(day: dict) -> dict:
-    # collect.py が人の操作時間を除く前に取った日は、合計に含んでいるので種類別の記録から出し直す
+    # Days fetched before collect.py excluded human active time include it in the total, so recompute from per-type records
     for v in day["members"].values():
         if "cli" in v.get("active_by_type", {}):
             v["active_seconds"] = v["active_by_type"]["cli"]
@@ -83,12 +83,12 @@ def value(day: dict, email: str, key: str) -> float:
 
 def series_class(members: list[str], email: str) -> str:
     i = members.index(email)
-    # 9人目以降に色を作り足すと見分けられないので、灰色にまとめて名前で区別する
+    # Colors added for the 9th person on would be indistinguishable, so gray them and tell them apart by name
     return f"s{i}" if i < len(SERIES) else "other"
 
 
 def average(days: list[dt.date], by_date: dict[dt.date, dict], members: list[str], key: str) -> list[float]:
-    """日ごとの全員の平均を、直前 SMOOTH_DAYS 日の移動平均でならす。1人ずつの値は日ごとの揺れが大きく、傾きが読めない。"""
+    """Smooth the daily all-member average with a moving average of the last SMOOTH_DAYS days. Individual values vary too much day to day to read a trend."""
     daily = [sum(value(by_date[d], m, key) for m in members) / len(members) if d in by_date and members else 0 for d in days]
     out = []
     for i in range(len(daily)):
@@ -99,9 +99,9 @@ def average(days: list[dt.date], by_date: dict[dt.date, dict], members: list[str
 
 def team_chart(days: list[dt.date], by_date: dict[dt.date, dict], members: list[str], key: str, fmt,
                average_of: list[str] | None = None) -> str:
-    """members の線と、average_of（省略すると members）の平均の線を引く。"""
-    # GitHub は画像を本文の幅まで縮めるが、広げはしない。ファイルツリーを開いた画面の本文の幅に合わせ、
-    # 文字が縮まずに読める大きさで描く
+    """Draw lines for members and the average line of average_of (members if omitted)."""
+    # GitHub shrinks images to the body width but never enlarges them. Draw to the body width of a view with the file tree open,
+    # at a size where text is readable without shrinking
     width, left, right, top, plot_h = 880, 64, 190, 24, 300
     plot_w = width - left - right
     height = top + plot_h + 44
@@ -146,7 +146,7 @@ def team_chart(days: list[dt.date], by_date: dict[dt.date, dict], members: list[
 
 
 def with_minutes(day: dict) -> dict:
-    # 目盛りを分の切りのよい値にするため、秒ではなく分で持つ
+    # Held in minutes, not seconds, to get round minute values on the axis
     members = {m: {**v, "active_minutes": v.get("active_seconds", 0) / 60} for m, v in day["members"].items()}
     return {**day, "members": members}
 
@@ -195,13 +195,13 @@ def member_chart(days: list[dt.date], by_date: dict[dt.date, dict], email: str) 
                 if h > 0:
                     h = max(h, 2)
                     r = min(2, h / 2, bar_w / 2)
-                    # 値の側の端だけを丸め、基線の側は直角に保つ
+                    # Round only the value end and keep the baseline end square
                     body.append(
                         f'<path class="{cls}" d="M{x:.1f},{base} v-{h - r:.1f} q0,-{r:.1f} {r:.1f},-{r:.1f} '
                         f'h{bar_w - 2 * r:.1f} q{r:.1f},0 {r:.1f},{r:.1f} v{h - r:.1f} z"/>'
                     )
                 x += bar_w + 2
-        # 段ごとに日付を入れ、どのバーが何日かをその段の中で読めるようにする
+        # Put dates on every tier so each tier shows which bar is which day
         for i, d in enumerate(days):
             label = f"{d.month}/{d.day}" if i == 0 or d.month != days[i - 1].month else f"{d.day}"
             x = left + (i + 0.5) * slot
@@ -217,7 +217,7 @@ def ratio(num: float, den: float) -> str:
 
 
 def issue_counts(days: list[dt.date], by_date: dict[dt.date, dict], login: str | None) -> tuple[int, int] | None:
-    """期間に立てた Issue と閉じられた Issue の数。対応表に無い人と、取り始める前の期間は None にする。"""
+    """Issues opened and closed in the period. None for people not in the mapping and periods before collection started."""
     counted = [by_date[d]["issues"] for d in days if d in by_date and "issues" in by_date[d]]
     if login is None or not counted:
         return None
@@ -230,7 +230,7 @@ def issue_cell(counts: tuple[int, int] | None, i: int) -> str:
 
 
 def usage(days: list[dt.date], by_date: dict[dt.date, dict], email: str) -> dict:
-    """期間を通した量・成果・使い方。内訳は後から取り始めたので、使い方は内訳のある日だけで出す。"""
+    """Volume, output and usage style over the period. Breakdowns were collected later, so usage style uses only days that have them."""
     rows = [by_date[d]["members"][email] for d in days if d in by_date and email in by_date[d]["members"]]
     used = [r for r in rows if r.get("tokens", 0) >= MIN_USED_TOKENS]
     detailed = [r for r in rows if "cost_by_model" in r]
@@ -239,12 +239,12 @@ def usage(days: list[dt.date], by_date: dict[dt.date, dict], email: str) -> dict
     u.update({"used_days": len(used), "detailed_days": len(detailed)})
 
     def family(model: str) -> str:
-        # claude-opus-5-5 を opus 5.5 にする。古いバージョンが残っていれば別の種類として見える
+        # Turn claude-opus-5-5 into opus 5.5. Older versions, if still present, show as separate kinds
         parts = model.lower().removeprefix("claude-").split("-")
         name = next((p for p in parts if p in MODEL_FAMILIES), None)
         if name is None:
             return model
-        # 日付の付いた名前（-20250929 など）の日付は版に含めない
+        # A date in a dated name (such as -20250929) is not part of the version
         version = [p for p in parts if p.isdigit() and len(p) <= 2]
         return f"{name} {'.'.join(version)}" if version else name
 
@@ -258,12 +258,12 @@ def usage(days: list[dt.date], by_date: dict[dt.date, dict], email: str) -> dict
             skills[skill] = skills.get(skill, 0) + n
     u.update({
         "subagent": (sum(c["cost_usd"] for c in cost if c["query_source"] == "subagent"), whole),
-        # 使い分けは良し悪しではなく、使ったかどうかを種類で数える
+        # Choosing between them is not good or bad; count the kinds used
         "efforts": [e for e in EFFORTS if any(c["effort"] == e for c in main)],
-        # サブエージェントと補助の処理は、Claude Code が自動でモデルを選ぶことがあるので数えない
+        # Subagent and auxiliary work is not counted, since Claude Code may pick the model automatically
         "families": sorted({family(c["model"]) for c in main}),
         "models": cost,
-        # 取り始める前の期間は None にして、使っていない（0）と区別する
+        # None for periods before collection started, to distinguish from unused (0)
         "skills": skills if skill_days else None,
     })
     return u
@@ -295,7 +295,7 @@ def num(v: float) -> str:
 
 
 def team_average(stats: dict[str, dict]) -> dict | None:
-    """全員の1人あたりの平均。Issue・スキル・使い方の内訳は、取れている人だけで割る。AVERAGE_MIN 人に満たなければ None。"""
+    """Per-person average over everyone. Issues, skills and usage-style breakdowns divide only by people who have them. None below AVERAGE_MIN people."""
     us = list(stats.values())
     if len(us) < AVERAGE_MIN:
         return None
@@ -308,14 +308,14 @@ def team_average(stats: dict[str, dict]) -> dict | None:
     avg.update({
         "issues": (mean([i[0] for i in issues]), mean([i[1] for i in issues])) if issues else None,
         "skills": mean(skills),
-        # 割合は人ごとの割合の平均ではなく、全員の合計で割る
+        # Shares divide the overall totals, not average each person's share
         "subagent": (sum(u["subagent"][0] for u in detailed), sum(u["subagent"][1] for u in detailed)) if detailed else None,
     })
     return avg
 
 
 def average_cells(avg: dict | None) -> dict[str, str] | None:
-    """平均の行の、表の列ごとの文字。MD と board で同じものを使う。"""
+    """Text of each column of the average row. MD and board use the same."""
     if avg is None:
         return None
     return {
@@ -375,7 +375,7 @@ def models_table(days: list[dt.date], by_date: dict[dt.date, dict], email: str) 
     if not u["detailed_days"]:
         return "内訳のデータがまだ無い。"
     groups: dict[tuple, float] = {}
-    # 補助の処理は Claude Code が自動で行い、本人の使い方を表さないので出さない
+    # Auxiliary work is done automatically by Claude Code and does not reflect the person's usage, so omit it
     for c in u["models"]:
         if c["query_source"] != "auxiliary":
             k = (c["model"], c["effort"], c["query_source"])
@@ -417,7 +417,7 @@ def daily_table(days: list[dt.date], by_date: dict[dt.date, dict], email: str, l
 
 
 def entrypoint_table(days: list[dt.date], by_date: dict[dt.date, dict], email: str) -> str:
-    # 内訳は後から取り始めたので、持っている日だけで割合を出す
+    # Breakdowns were collected later, so compute shares only over days that have them
     counted = [by_date[d] for d in days if d in by_date and email in by_date[d]["members"]
                and "entrypoints" in by_date[d]["members"][email]]
     totals: dict[str, float] = {}
@@ -472,10 +472,10 @@ def member_page(email: str, days: list[dt.date], by_date: dict[dt.date, dict], l
 
 
 def period(days: list[dict]) -> tuple[dict[dt.date, dict], list[dt.date]]:
-    """日付ごとの集計と、図と表に出す平日。board もこの決め方で並べる。"""
+    """Aggregates per date and the weekdays shown in charts and tables. board lays out by the same rule."""
     by_date = {date_of(d): d for d in days}
     last = date_of(days[-1])
-    # 送信設定が届く前の日は全員が空になる。使わなかった日と見分けられないので、期間に入れない
+    # Days before export settings arrived are empty for everyone. They cannot be told apart from unused days, so exclude them
     first = next((date_of(d) for d in days
                   if any(v.get("tokens", 0) >= MIN_USED_TOKENS for v in d["members"].values())), last)
     start = max(first, last - dt.timedelta(days=MEMBER_DAYS - 1))
@@ -497,7 +497,7 @@ def main() -> None:
 
     (CHART_DIR / "members").mkdir(parents=True, exist_ok=True)
     MEMBER_DIR.mkdir(exist_ok=True)
-    # 期間から外れた人のページを残すと、古い数字が最新に見える
+    # Keeping pages of people no longer in the period would make old figures look current
     for stale in [*MEMBER_DIR.glob("*.md"), *(CHART_DIR / "members").glob("*.svg")]:
         if stale.stem not in {name(m) for m in members}:
             stale.unlink()
