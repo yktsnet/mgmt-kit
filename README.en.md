@@ -133,7 +133,7 @@ Then follow "導入の手順" (setup) in the copied [tools/usage/README.md](usag
 
 - usage assumes a team that works through GitHub issues and PRs and uses Claude Code. Work done on GitLab or with other agents cannot be evaluated
 - Candidates have no usage data, so usage applies only to current members
-- What Board promises, and the tests that hold it to those promises, is in [the guarantee ledger](docs/guarantees/README.md) (Japanese). Behavior not listed there may change without notice
+- What Board promises, and the tests that hold it to those promises, is in [the list of guarantees](docs/guarantees.md), generated from the `Guarantee:` comment right before each test. Behavior not listed there may change without notice
 - All people, repositories and data in the samples are fictional. `scripts/sample-usage.py` generates the dummy usage data, then each report's `render.py` rebuilds its tables and charts
 
 ## Docs

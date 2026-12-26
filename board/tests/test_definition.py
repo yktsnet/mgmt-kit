@@ -16,10 +16,13 @@ def full(version_rows=None):
     return rows + (version_rows or [])
 
 
+# Guarantee: A statement in ladder.md is split into items at each Japanese full stop.
 def test_split_statement_by_period():
     assert split_statement("一つ目。二つ目。") == ["一つ目。", "二つ目。"]
 
 
+# Guarantee: The first definition is built from ladder.md.
+# Guarantee: The first definition has items in all 40 cells.
 def test_ladder_md_covers_every_cell():
     items = from_ladder_md(LADDER_MD.read_text(encoding="utf-8"))
     cells = {(x.axis, x.level) for x in items}
@@ -49,12 +52,15 @@ def test_bad_rows(row, msg):
         parse_definition({"v1": full([row])})
 
 
+# Guarantee: A definition with a cell that has no items is an error.
 def test_cell_without_items_is_an_error():
     rows = [r for r in full() if r[:2] != ["C", "L4"]]
     with pytest.raises(SheetError, match="C-L4"):
         parse_definition({"v1": rows})
 
 
+# Guarantee: Outside the demo, Board starts with no staff and the v1 definition from ladder.md.
+# Guarantee: Starting again does not add to the first definition.
 def test_seed_builds_v1_from_ladder_md_once():
     from app.settings import seed
 

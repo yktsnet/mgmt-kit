@@ -31,6 +31,7 @@ def client(tmp_path, monkeypatch):
 
 
 
+# Guarantee: The settings page shows the definition items, the Reviewer assignments and the openings.
 def test_settings_shows_definition_assignments_and_requisitions(client):
     html = client.get("/settings").text
     assert "性能・運用・移行の欠落を要件に対して指摘できる。" in html
@@ -40,6 +41,9 @@ def test_settings_shows_definition_assignments_and_requisitions(client):
     assert 'data-action="edit"' in html and 'class="btn link add edit-only"' in html
 
 
+# Guarantee: The items of a version used by a review or an interview cannot be edited.
+# Guarantee: New version creates the next version, whose items can be edited.
+# Guarantee: Editing a new version leaves the earlier version unchanged.
 def test_version_used_by_reviews_is_locked_until_new_version(client):
     html = client.get("/settings").text
     assert "評価か面接に使われている版" in html
@@ -51,6 +55,8 @@ def test_version_used_by_reviews_is_locked_until_new_version(client):
     assert "v2 で直した細目。" not in client.get("/settings?v=1").text
 
 
+# Guarantee: A Manager can set the role and Reviewer of a staff member.
+# Guarantee: A person cannot be their own Reviewer.
 def test_role_and_reviewer_change(client):
     assert client.post("/api/people", json={"email": "jack-foster@example.com", "role": "manager"}).status_code == 200
     assert client.post("/api/people", json={"email": "jack-foster@example.com", "evaluator": "alice-walker@example.com"}).status_code == 200
@@ -62,6 +68,7 @@ def test_role_and_reviewer_change(client):
 # ---- Page contents and widths
 
 
+# Guarantee: The demo sign-in page lists each staff member's role, visible tabs and reviewees.
 def test_demo_login_lists_people_with_roles_and_tabs(client):
     client.post("/auth/logout")
     html = client.get("/login").text

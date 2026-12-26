@@ -23,6 +23,10 @@ def me(db, name):
     return db.execute("SELECT * FROM people WHERE email = ?", (f"{name}@example.com",)).fetchone()
 
 
+# Guarantee: A Reviewer can Submit a review whose verdicts are complete.
+# Guarantee: Only a Manager can Approve a Submitted review.
+# Guarantee: A Manager can Reopen an Approved review, which returns it to Draft.
+# Guarantee: Status changes are recorded with who made them, newest first.
 def test_reviewer_submits_and_manager_approves(db):
     emma, alice = me(db, "emma-hughes"), me(db, "alice-walker")
     assert allowed(db, emma, GRACE, P, ready=True) == ["submit"]
@@ -38,11 +42,13 @@ def test_reviewer_submits_and_manager_approves(db):
     assert [r["body"] for r in records(db, GRACE, P)] == ["Reopen", "Approve", "Submit"]
 
 
+# Guarantee: A review with incomplete verdicts cannot be submitted, and the API returns 400.
 def test_submit_needs_complete_verdicts(db):
     with pytest.raises(SheetError, match="途中"):
         act(db, me(db, "emma-hughes"), GRACE, P, "submit", ready=False)
 
 
+# Guarantee: A person who is neither the Reviewer nor a Manager gets 403 when changing the review status.
 def test_others_cannot_act(db):
     jack = me(db, "jack-foster")
     assert allowed(db, jack, GRACE, P, ready=True) == []
@@ -50,6 +56,7 @@ def test_others_cannot_act(db):
         act(db, jack, GRACE, P, "submit", ready=True)
 
 
+# Guarantee: Only a Manager can Approve a Submitted review.
 def test_reviewer_cannot_approve(db):
     emma = me(db, "emma-hughes")
     act(db, emma, GRACE, P, "submit", ready=True)
@@ -57,6 +64,8 @@ def test_reviewer_cannot_approve(db):
         act(db, emma, GRACE, P, "approve", ready=True)
 
 
+# Guarantee: Memos are appended to the records.
+# Guarantee: A memo of only whitespace is refused.
 def test_memo_is_appended_and_empty_is_refused(db):
     emma = me(db, "emma-hughes")
     add_memo(db, emma, GRACE, P, "次は D を見る")
@@ -66,6 +75,8 @@ def test_memo_is_appended_and_empty_is_refused(db):
     assert (r["kind"], r["body"], r["by_name"]) == ("memo", "次は D を見る", "🐘 Emma Hughes")
 
 
+# Guarantee: The record of a status change has a date and time.
+# Guarantee: The record of a memo has a date and time.
 def test_state_change_and_memo_are_recorded_with_time(db):
     import datetime as dt
 

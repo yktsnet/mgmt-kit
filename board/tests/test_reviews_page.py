@@ -28,10 +28,13 @@ def client(tmp_path, monkeypatch):
     return c
 
 
+# Guarantee: The top page sends a person who can see reviews to the review list.
 def test_home_goes_to_reviews(client):
     assert client.get("/", follow_redirects=False).headers["location"] == "/reviews"
 
 
+# Guarantee: The review list is grouped by Reviewer.
+# Guarantee: The review list shows each Reviewer's number of people, Submitted reviews and Approved reviews.
 def test_reviews_grouped_by_reviewer_with_status(client):
     html = client.get("/reviews").text
     assert "3 members · 0 submitted · 0 approved" in html
@@ -41,6 +44,7 @@ def test_reviews_grouped_by_reviewer_with_status(client):
     assert 'href="/reviews/2026-H2/ben-carter@example.com"' in html
 
 
+# Guarantee: A person's review page shows the Reviewer, the person's level, and the verdict and grounds of each item.
 def test_review_detail_shows_levels_and_verdicts(client):
     html = client.get("/reviews/2026-H2/ben-carter@example.com").text
     assert "Reviewer 🐊 Alice Walker" in html
@@ -48,12 +52,16 @@ def test_review_detail_shows_levels_and_verdicts(client):
     assert "item verdict fail" in html and "PR と Issue を読んで確かめた" in html
 
 
+# Guarantee: The review page of a person without a sheet says that there is no sheet yet.
+# Guarantee: The review page of someone who is not on the staff returns 404.
 def test_not_started_has_no_sheet(client):
     html = client.get("/reviews/2026-H2/jack-foster@example.com").text
     assert "評価のシートがまだ無い" in html
     assert client.get("/reviews/2026-H2/nobody@example.com").status_code == 404
 
 
+# Guarantee: A submitted review appears as Submitted in the review list.
+# Guarantee: Memos appear in the records on the review page.
 def test_submit_and_memo_show_in_record(client):
     base = "/api/reviews/2026-H2/grace-turner@example.com"
     assert client.post(base + "/memo", json={"body": "次は D を見る"}).status_code == 200
@@ -63,6 +71,7 @@ def test_submit_and_memo_show_in_record(client):
     assert "Submitted" in client.get("/reviews").text
 
 
+# Guarantee: A review with incomplete verdicts cannot be submitted, and the API returns 400.
 def test_submit_refused_while_in_progress(client):
     r = client.post("/api/reviews/2026-H2/felix-grant@example.com/action", json={"action": "submit"})
     assert r.status_code == 400
@@ -92,6 +101,8 @@ def items(html: str) -> dict[tuple[int, str, str], str]:
     return out
 
 
+# Guarantee: A row of the review list shows the status, the level of each axis and the person's level.
+# Guarantee: A row of the review list shows the decided and total number of verdicts while they are incomplete.
 def test_reviews_roster_rows(client):
     html = client.get("/reviews").text
     group = html.split("<h2>🐊 Alice Walker</h2>", 1)[1].split("</section>", 1)[0]
@@ -105,6 +116,7 @@ def test_reviews_roster_rows(client):
     ]
 
 
+# Guarantee: On the review page, B items whose evidence is a skill count show the skill counts and the period from the usage data.
 def test_skill_usage_only_on_b_items_counting_skills(client):
     count, span = readme_skills("emma-hughes")
     got = items(client.get("/reviews/2026-H2/emma-hughes@example.com").text)
@@ -117,6 +129,7 @@ def test_skill_usage_only_on_b_items_counting_skills(client):
     assert len(got) == N_ITEMS
 
 
+# Guarantee: The review of a person missing from the usage data shows no skill counts.
 def test_no_skill_usage_without_usage_row(tmp_path, monkeypatch):
     usage = tmp_path / "usage"
     shutil.copytree(USAGE, usage)
@@ -138,6 +151,7 @@ def test_no_skill_usage_without_usage_row(tmp_path, monkeypatch):
     assert len(got) == N_ITEMS and "PR と Issue を読んで確かめた" in got[(2, "B", "a")]
 
 
+# Guarantee: Skill counts also appear when a person views their own Approved review.
 def test_member_sees_own_skill_usage_on_approved_review(client):
     base = "/api/reviews/2026-H2/emma-hughes@example.com/action"
     assert client.post(base, json={"action": "submit"}).status_code == 200
@@ -150,6 +164,7 @@ def test_member_sees_own_skill_usage_on_approved_review(client):
     assert shown == [(count, span)] * 4
 
 
+# Guarantee: A person's review page shows when and by whom the sheet was last edited.
 def test_review_page_shows_sheet_modified_time_and_editor(client):
     db = client.app.state.board.db
     file_id = db.execute("SELECT id FROM files WHERE path LIKE 'reviews/2026-H2/ben-carter%'").fetchone()[0]
@@ -161,5 +176,6 @@ def test_review_page_shows_sheet_modified_time_and_editor(client):
     assert f"Sheet updated {_when(modified)} by Sheet Editor" in html
 
 
+# Guarantee: A person's review page shows which definition version the review used.
 def test_review_page_shows_ladder_version(client):
     assert "Ladder v1" in client.get("/reviews/2026-H2/ben-carter@example.com").text
