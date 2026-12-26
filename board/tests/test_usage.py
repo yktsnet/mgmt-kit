@@ -27,6 +27,8 @@ def usage(tmp_path: Path) -> Path:
     return d
 
 
+# Guarantee: Usage data is totaled over the 14 days ending on its last day.
+# Guarantee: Emails in the usage data are matched with the staff in lower case.
 def test_window_counts_back_from_the_last_day(usage):
     since, until, rows = summarize(usage / "data", {"ann": "ann-gh"})
     assert (since, until) == ("2026-04-01", "2026-04-14")
@@ -35,6 +37,7 @@ def test_window_counts_back_from_the_last_day(usage):
     assert (ann["cost_usd"], ann["active_days"], ann["commits"], ann["skills"], ann["issues_opened"]) == (16, 3, 6, 4, 9)
 
 
+# Guarantee: Usage data is totaled over the 14 days ending on its last day.
 def test_days_before_the_window_are_left_out(usage):
     (usage / "data" / "2026-03-31.json").write_text(json.dumps({"date": "2026-03-31", "members": {"ann@example.com": {"cost_usd": 100}}}))
     _, _, rows = summarize(usage / "data")
@@ -48,6 +51,7 @@ def test_sync_skips_when_unchanged(usage):
     assert db.execute("SELECT cost_usd FROM usage WHERE email = 'ann@example.com'").fetchone()[0] == 16
 
 
+# Guarantee: The emails in the bundled usage data match the demo staff.
 def test_repo_sample_emails_match_demo_staff():
     db = connect(":memory:")
     sync_usage(USAGE, db)

@@ -51,6 +51,7 @@ def levels(db, email):
     return {a: (None if r.pending else r.level) for a, r in res.items()}
 
 
+# Guarantee: The bundled samples load without errors as 6 candidates.
 def test_samples_load(drive, db):
     result = sync(XlsxFolderSource(drive), db)
     assert result.errors == {}
@@ -61,6 +62,7 @@ def test_samples_load(drive, db):
     assert [(r["seq"], r["interviewer"]) for r in iv] == [(1, "alice-walker@example.com"), (2, "emma-hughes@example.com")]
 
 
+# Guarantee: A candidate's axis levels use the latest interview verdict of each item and the same rules as reviews.
 def test_latest_interview_wins_per_item(drive, db):
     seed(db, LADDER_MD, demo=False)
     sync(XlsxFolderSource(drive), db)
@@ -68,6 +70,8 @@ def test_latest_interview_wins_per_item(drive, db):
     assert levels(db, "liam-price@example.com") == {"A": 4, "B": 4, "C": 2, "D": 4, "E": 3, "F": 3, "G": 3, "H": 3}
 
 
+# Guarantee: An axis not asked about in an interview is undecided.
+# Guarantee: An axis marked unobserved in an interview is unobserved.
 def test_axis_not_asked_is_pending_and_unobserved_is_none(drive, db):
     seed(db, LADDER_MD, demo=False)
     sync(XlsxFolderSource(drive), db)
@@ -78,6 +82,7 @@ def test_axis_not_asked_is_pending_and_unobserved_is_none(drive, db):
     assert sophie["A"].level == 1
 
 
+# Guarantee: Only files whose modified time changed are read again.
 def test_only_changed_files_are_read(drive, db):
     src = XlsxFolderSource(drive)
     sync(src, db)
@@ -87,12 +92,14 @@ def test_only_changed_files_are_read(drive, db):
     assert db.execute("SELECT requisition FROM candidates WHERE email = 'noah-reed@example.com'").fetchone()[0] == "リード"
 
 
+# Guarantee: Only files whose modified time changed are read again.
 def test_nothing_read_when_unchanged(drive, db):
     src = XlsxFolderSource(drive)
     sync(src, db)
     assert sync(src, db).read == []
 
 
+# Guarantee: Deleting a file removes its candidate and interviews.
 def test_removed_file_drops_candidate_and_interviews(drive, db):
     src = XlsxFolderSource(drive)
     sync(src, db)
@@ -104,6 +111,8 @@ def test_removed_file_drops_candidate_and_interviews(drive, db):
     assert db.execute("SELECT count(*) FROM interview_verdicts WHERE email = 'liam-price@example.com'").fetchone()[0] == 0
 
 
+# Guarantee: A file that cannot be read is reported as an error.
+# Guarantee: A file that cannot be read does not stop the others from being read.
 def test_bad_file_is_reported_and_others_still_load(drive, db):
     src = XlsxFolderSource(drive)
     sync(src, db)
@@ -115,6 +124,8 @@ def test_bad_file_is_reported_and_others_still_load(drive, db):
     assert "面接1 row 2" in err
 
 
+# Guarantee: A corrected file is read again.
+# Guarantee: The error of a corrected file is cleared.
 def test_fixed_file_is_read_again(drive, db):
     src = XlsxFolderSource(drive)
     path = drive / "candidates" / "noah-reed.xlsx"
@@ -126,6 +137,8 @@ def test_fixed_file_is_read_again(drive, db):
     assert db.execute("SELECT error FROM files WHERE path = 'candidates/noah-reed'").fetchone()[0] is None
 
 
+# Guarantee: When two files have the same email, the newer one is read.
+# Guarantee: When the newer of two files with the same email is deleted, the older one is read.
 def test_duplicate_email_keeps_newer_file(drive, db):
     src = XlsxFolderSource(drive)
     older = drive / "candidates" / "noah-reed.xlsx"
@@ -144,6 +157,7 @@ def test_duplicate_email_keeps_newer_file(drive, db):
     assert db.execute(req).fetchone()[0] == "開発"
 
 
+# Guarantee: Files outside the expected layout and lock files are skipped without an error.
 def test_files_outside_layout_are_ignored(drive, db):
     shutil.copy(drive / "candidates" / "noah-reed.xlsx", drive / "memo.xlsx")
     (drive / "candidates" / "~$noah-reed.xlsx").write_bytes(b"lock")
@@ -158,6 +172,7 @@ def test_duplicate_requisition_is_an_error():
         parse_requisitions(book)
 
 
+# Guarantee: Sheets are read by heading text, not by column or row order.
 def test_headers_are_read_by_label_not_position():
     book = {
         "候補者": [["メモ", "並べ替えた"], ["メール", "X@Example.com"], ["氏名", "X"], ["版", "v2"]],
@@ -171,22 +186,26 @@ def test_headers_are_read_by_label_not_position():
     assert iv.verdicts == {"A-L2-a": ("○", "")}
 
 
+# Guarantee: A numbered interview sheet is read even without a row in the interview list sheet.
 def test_interview_sheet_without_row_in_list_is_still_read():
     book = {"候補者": [["メール", "x@example.com"], ["版", "v1"]], "面接2": [["軸", "段階", "細目", "判定"], ["B", "L2", "a", "×"]]}
     (iv,) = parse_candidate(book).interviews
     assert (iv.seq, iv.interviewer, iv.verdicts) == (2, "", {"B-L2-a": ("×", "")})
 
 
+# Guarantee: A numbered interview sheet without verdicts does not count as an interview.
 def test_empty_interview_sheet_is_not_an_interview():
     book = {"候補者": [["メール", "x@example.com"], ["版", "v1"]], "面接": [["回", "日付"]], "面接1": [["軸", "段階", "細目", "判定"], ["A", "L2", "a", None]]}
     assert parse_candidate(book).interviews == []
 
 
+# Guarantee: A candidate sheet without a version is an error.
 def test_candidate_needs_version():
     with pytest.raises(SheetError, match="版"):
         parse_candidate({"候補者": [["メール", "x@example.com"]]})
 
 
+# Guarantee: A selection stage written in a sheet is not read.
 def test_stage_in_sheet_is_not_read():
     c = parse_candidate({"候補者": [["メール", "x@example.com"], ["版", "v1"], ["段階", "内定"]]})
     assert not hasattr(c, "stage")
@@ -213,6 +232,7 @@ def test_score_rejects(v):
         (None, None),
     ],
 )
+# Guarantee: Dates are read from Excel dates, the 2026/03/02 form and Sheets serial numbers.
 def test_to_date(v, want):
     assert to_date(v) == want
 
@@ -258,6 +278,7 @@ def sync_client(drive, monkeypatch):
     return c
 
 
+# Guarantee: Files that could not be read are shown as a section on the page.
 def test_bad_file_is_shown_as_section_on_screen(drive, monkeypatch):
     edit(drive / "candidates" / "noah-reed.xlsx", "面接1", "E2", "たぶん")
     html = sync_client(drive, monkeypatch).get("/hiring").text
@@ -265,6 +286,7 @@ def test_bad_file_is_shown_as_section_on_screen(drive, monkeypatch):
     assert "読めなかったファイルが 1 件ある" in section and "<code>candidates/noah-reed</code>" in section
 
 
+# Guarantee: The top right of the page shows where and when the data was loaded from.
 def test_screen_shows_source_and_load_time(drive, monkeypatch):
     import re
 

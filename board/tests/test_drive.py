@@ -72,11 +72,14 @@ class FakeSession:
         raise AssertionError(url)
 
 
+# Guarantee: On Drive, subfolders and further result pages are followed.
+# Guarantee: On Drive, only spreadsheets are read.
 def test_lists_spreadsheets_in_subfolders_across_pages():
     refs = DriveSource("root", FakeSession()).list()
     assert [(r.id, r.path) for r in refs] == [("s1", "candidates/ada")]
 
 
+# Guarantee: A candidate read from Sheets has the same form as one read from a local .xlsx file.
 def test_reads_grid_into_candidate():
     src = DriveSource("root", FakeSession())
     c = parse_candidate(src.read(src.list()[0]))
@@ -85,6 +88,7 @@ def test_reads_grid_into_candidate():
     assert c.interviews[0].verdicts == {"A-L2-a": ("○", "")}
 
 
+# Guarantee: Only files whose modified time changed are read again.
 def test_sync_rereads_only_when_modified_time_changes():
     session = FakeSession()
     db = connect(":memory:")

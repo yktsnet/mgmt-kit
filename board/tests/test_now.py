@@ -32,6 +32,8 @@ def client(tmp_path, monkeypatch):
     return make(tmp_path, monkeypatch)
 
 
+# Guarantee: The default next axis is the lowest of the decided axes.
+# Guarantee: When several axes are lowest, the default next axis is the one closest to A.
 def test_next_axis_is_lowest_decided_axis():
     levels = {"A": AxisResult(3, False), "B": AxisResult(1, False), "C": AxisResult(None, False), "D": AxisResult(None, True)}
     assert next_axis(levels) == "B"
@@ -40,6 +42,9 @@ def test_next_axis_is_lowest_decided_axis():
     assert next_axis({}) is None
 
 
+# Guarantee: The growth page shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order.
+# Guarantee: When people stay at L1 on axis B, the growth page shows how many and who.
+# Guarantee: While the next axis is undecided, the name of the person who decides it is marked as undecided.
 def test_page_shows_md_equivalent_charts_and_tables(client):
     html = client.get("/now").text
     for h in ("次に上げる1軸", "日ごとのトークン量", "日ごとの commit", "量と成果", "使い方"):
@@ -51,6 +56,8 @@ def test_page_shows_md_equivalent_charts_and_tables(client):
     assert "B が L1 のまま L2 に届かない人が 2 人いる" in html
 
 
+# Guarantee: A person's growth page shows a link to the review and daily charts.
+# Guarantee: The growth page of someone who is not on the staff returns 404.
 def test_member_page_links_review_and_shows_trend(client):
     html = client.get("/now/ben-carter@example.com").text
     assert 'href="/reviews/2026-H2/ben-carter@example.com"' in html
@@ -58,6 +65,8 @@ def test_member_page_links_review_and_shows_trend(client):
     assert client.get("/now/nobody@example.com").status_code == 404
 
 
+# Guarantee: A next axis that is set appears on the growth page.
+# Guarantee: A next axis that is set is kept in the review records.
 def test_reviewer_sets_next_axis_and_it_is_recorded(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch, who="alice-walker")
     r = c.post("/api/growth/2026-H2/ben-carter@example.com", json={"axis": "F"})
@@ -67,23 +76,29 @@ def test_reviewer_sets_next_axis_and_it_is_recorded(tmp_path, monkeypatch):
     assert "次に上げる軸を F にした" in c.get("/reviews/2026-H2/ben-carter@example.com").text
 
 
+# Guarantee: Anyone but the assigned Reviewer and Managers gets 400 when setting the next axis.
 def test_others_cannot_set_next_axis(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch, who="jack-foster")
     assert c.post("/api/growth/2026-H2/ben-carter@example.com", json={"axis": "D"}).status_code == 400
 
 
+# Guarantee: Charts and tables show the average per person beside the individual values.
 def test_charts_and_tables_show_team_average(client):
     html = client.get("/now").text
     assert html.count('<polyline class="avg"') == 2
     assert html.count('<tr class="average">') == 2
 
 
+# Guarantee: Members also see the average of everyone.
+# Guarantee: Members do not see other people's lines or rows.
 def test_member_sees_average_of_everyone_but_only_own_lines(tmp_path, monkeypatch):
     html = make(tmp_path, monkeypatch, "ben-carter").get("/now").text
     assert html.count('<tr class="average">') == 2 and html.count('<polyline class="avg"') == 2
     assert ">emma-hughes<" not in html and ">ben-carter<" in html
 
 
+# Guarantee: The average line is a moving average of the last 5 days.
+# Guarantee: The average is given only for 3 or more people.
 def test_average_is_smoothed_and_needs_three_people():
     from app import config as cfg
     from app.usage_report import _render
@@ -125,6 +140,7 @@ def html_table(page: str, title: str) -> tuple[list[str], dict[str, list[str]]]:
     return head[1:], rows
 
 
+# Guarantee: The volume and usage tables show the same headings and values as the tables in the usage README.
 @pytest.mark.parametrize("title", ["量と成果", "使い方"])
 def test_now_tables_match_usage_readme(client, title):
     page = client.get("/now").text
@@ -161,6 +177,7 @@ def test_old_db_without_ladder_tables_opens(tmp_path, monkeypatch):
     assert db.execute("SELECT count(*) FROM files WHERE kind = 'scoresheet'").fetchone()[0] == 0
 
 
+# Guarantee: In the demo, the review, growth, hiring and settings pages all open.
 @pytest.mark.parametrize("path", ["/reviews", "/now", "/hiring", "/settings"])
 def test_demo_pages_open(client, path):
     assert client.get(path).status_code == 200
@@ -177,6 +194,7 @@ def next_rows(page: str) -> list[list[str]]:
     return rows
 
 
+# Guarantee: The growth page shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order.
 def test_now_sections_for_manager(client):
     page = client.get("/now").text
     assert re.findall(r"<h2>(.*?)</h2>", page) == ["次に上げる1軸", "日ごとのトークン量", "日ごとの commit", "量と成果", "使い方"]
@@ -186,6 +204,8 @@ def test_now_sections_for_manager(client):
     assert "B が L1 のまま L2 に届かない人が 2 人いる" in page
 
 
+# Guarantee: The volume and usage tables show the same headings and values as the tables in the usage README.
+# Guarantee: For a person without a review, the next axis says that it waits for the review.
 def test_now_for_member_without_reviewees(tmp_path, monkeypatch):
     page = make(tmp_path, monkeypatch, "henry-ward").get("/now").text
     # Own review is hidden until Approved, so neither level nor axis appears
@@ -195,6 +215,7 @@ def test_now_for_member_without_reviewees(tmp_path, monkeypatch):
     assert rows["henry-ward"] == md_table("量と成果")[1]["henry-ward"]
 
 
+# Guarantee: With 2 or fewer staff members, no average appears on the page.
 def test_no_average_on_screen_with_two_people(tmp_path, monkeypatch):
     import json
 
