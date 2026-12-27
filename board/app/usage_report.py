@@ -37,7 +37,7 @@ def _days(r, usage_dir: Path) -> list[dict]:
 def team(usage_dir: Path, only: set[str] | None = None) -> dict | None:
     """Everyone's charts and the rows of the volume/output and usage-style tables, sorted by token volume (as in the MD).
 
-    With only, limit lines and rows to those people. The average line always covers everyone, regardless of only.
+    If only is given, limit the lines and rows to those people. The average line always covers everyone, regardless of only.
     """
     r = _render(usage_dir)
     days = _days(r, usage_dir) if r else []

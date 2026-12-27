@@ -127,7 +127,7 @@
     }
   });
 
-  // ---- Reviewer, Role and Hiring
+  // ---- Reviewer, Role, and Hiring
   document.querySelectorAll('select[data-action="evaluator"], select[data-action="role"]').forEach((sel) => {
     const before = sel.value;
     sel.addEventListener("change", async () => {

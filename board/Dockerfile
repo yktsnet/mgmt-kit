@@ -11,7 +11,7 @@ COPY --from=repo ladder/docs/ladder.md /app/ladder/docs/ladder.md
 COPY --from=repo usage/tools/usage /app/usage/tools/usage
 COPY . .
 
-# Settings, review states, hiring stages and records live in SQLite. Keep them in a volume so they survive recreating the container
+# Settings, review states, hiring stages, and records live in SQLite. Keep them in a volume so they survive when the container is recreated
 ENV BOARD_DB=/data/board.db
 VOLUME /data
 EXPOSE 8000

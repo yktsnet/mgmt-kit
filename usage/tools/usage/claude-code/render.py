@@ -8,7 +8,7 @@ import sys
 from html import escape
 from pathlib import Path
 
-# Run directly from the report directory, so add the parent holding the shared parts to the import path
+# This script runs directly from the report directory, so add the parent with the shared parts to the import path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from chart import SERIES, nice_max, spread, svg  # noqa: E402
 
@@ -21,7 +21,7 @@ ACCOUNTS = ROOT / "github.json"
 MEMBER_DAYS = 28
 # Smoothing window for the average line. Only weekdays are listed, so 5 is one week
 SMOOTH_DAYS = 5
-# Minimum people needed to show an average. With 2, the other's value could be derived from the average and one's own
+# Minimum people needed to show an average. With 2, each could derive the other's value from the average and their own
 AVERAGE_MIN = 3
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 MODEL_FAMILIES = ["opus", "sonnet", "haiku", "fable"]
@@ -83,7 +83,7 @@ def value(day: dict, email: str, key: str) -> float:
 
 def series_class(members: list[str], email: str) -> str:
     i = members.index(email)
-    # Colors added for the 9th person on would be indistinguishable, so gray them and tell them apart by name
+    # Extra colors from the 9th person on would be hard to tell apart, so draw those people in gray and identify them by name
     return f"s{i}" if i < len(SERIES) else "other"
 
 
@@ -230,7 +230,7 @@ def issue_cell(counts: tuple[int, int] | None, i: int) -> str:
 
 
 def usage(days: list[dt.date], by_date: dict[dt.date, dict], email: str) -> dict:
-    """Volume, output and usage style over the period. Breakdowns were collected later, so usage style uses only days that have them."""
+    """Volume, output, and usage style over the period. Breakdowns were collected later, so usage style uses only days that have them."""
     rows = [by_date[d]["members"][email] for d in days if d in by_date and email in by_date[d]["members"]]
     used = [r for r in rows if r.get("tokens", 0) >= MIN_USED_TOKENS]
     detailed = [r for r in rows if "cost_by_model" in r]
@@ -295,7 +295,7 @@ def num(v: float) -> str:
 
 
 def team_average(stats: dict[str, dict]) -> dict | None:
-    """Per-person average over everyone. Issues, skills and usage-style breakdowns divide only by people who have them. None below AVERAGE_MIN people."""
+    """Per-person average over everyone. Issues, skills, and usage-style breakdowns are averaged only over people who have them. None below AVERAGE_MIN people."""
     us = list(stats.values())
     if len(us) < AVERAGE_MIN:
         return None
@@ -308,7 +308,7 @@ def team_average(stats: dict[str, dict]) -> dict | None:
     avg.update({
         "issues": (mean([i[0] for i in issues]), mean([i[1] for i in issues])) if issues else None,
         "skills": mean(skills),
-        # Shares divide the overall totals, not average each person's share
+        # Shares come from everyone's totals, not from averaging each person's share
         "subagent": (sum(u["subagent"][0] for u in detailed), sum(u["subagent"][1] for u in detailed)) if detailed else None,
     })
     return avg

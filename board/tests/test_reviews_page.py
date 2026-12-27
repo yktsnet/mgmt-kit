@@ -12,7 +12,7 @@ from app.definition import from_ladder_md
 from app.main import create_app
 
 BOARD = Path(__file__).resolve().parent.parent
-# The number of items depends on the 。 in ladder.md statements, so count instead of hardcoding. L1 is not judged, so not shown
+# The number of items depends on the 。 in ladder.md statements, so count instead of hardcoding. L1 is not judged, so it is not shown
 N_ITEMS = sum(x.level > 1 for x in from_ladder_md((BOARD.parent / "ladder" / "docs" / "ladder.md").read_text(encoding="utf-8")))
 
 

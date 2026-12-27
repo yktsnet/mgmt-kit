@@ -1,4 +1,4 @@
-"""Fictional demo members and openings, and candidates' hiring stages. Names match the usage dummy roster so they can be joined with usage.
+"""Fictional demo members, openings, and candidates' hiring stages. Names match the usage dummy roster so they can be joined with usage.
 
 scripts/make_samples.py also uses this to build the dummy reviews and candidates.
 """
@@ -11,7 +11,7 @@ STAFF = [
     "alice-walker", "emma-hughes", "ben-carter", "henry-ward", "chloe-evans",
     "felix-grant", "daniel-brooks", "grace-turner", "isla-morgan", "jack-foster",
 ]
-# 3 Reviewers each review 3 people. alice-walker has no Reviewer
+# 3 Reviewers review 3 people each. alice-walker has no Reviewer
 EVALUATORS = {
     "emma-hughes": "alice-walker", "ben-carter": "alice-walker", "daniel-brooks": "alice-walker",
     "chloe-evans": "emma-hughes", "felix-grant": "emma-hughes", "grace-turner": "emma-hughes",

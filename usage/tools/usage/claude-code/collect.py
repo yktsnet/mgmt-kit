@@ -131,7 +131,7 @@ def collect_day(key: str, account: int, day: dt.date, domain: str) -> dict:
                 bucket = members[email][field]
                 bucket[attr(keys[0])] = bucket.get(attr(keys[0]), 0) + v
     # Skill counts are not in metrics, only in the skill_activated log events.
-    # Someone with no logs at all did not necessarily use none; their export settings do not send logs, so use None
+    # No logs at all means the person's export settings do not send logs, not that they used no skills, so use None
     logged = {
         row["user.email"]
         for row in query_day(key, account, day, domain, "count(*) AS count", "user.email", source="Log")

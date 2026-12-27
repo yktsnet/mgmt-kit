@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
-# Run directly from the report directory, so add the parent holding the shared parts to the import path
+# This script runs directly from the report directory, so add the parent with the shared parts to the import path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from chart import nice_max, spread, svg  # noqa: E402
 
@@ -22,7 +22,7 @@ README = ROOT / "README.md"
 WORKFLOWS = ROOT / "workflows.md"
 # Free minutes of the org's plan (GitHub Free 2,000 min, Team 3,000 min)
 FREE_MINUTES = 2000
-# Why it divides by the higher unit price is explained in docs/metrics.md
+# docs/metrics.md explains why this divides by the higher unit price
 USD_PER_MINUTE = 0.008
 # Overage tiers. The last tier is the budget, so match it to the org's budget
 TIERS_USD = [0, 5, 10, 15]

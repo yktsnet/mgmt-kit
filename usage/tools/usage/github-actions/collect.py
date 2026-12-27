@@ -17,8 +17,8 @@ from zoneinfo import ZoneInfo
 
 JST = ZoneInfo("Asia/Tokyo")
 DATA_DIR = Path(__file__).parent / "data"
-# Fetching the previous day at 1:00 JST, runs spanning midnight have not finished yet.
-# No runs on Sunday and Monday, so use enough days for Tuesday's run to refetch back to Friday
+# When the 1:00 JST run fetches the previous day, runs spanning midnight have not finished yet.
+# Nothing runs on Sunday or Monday, so refetch enough days for Tuesday's run to reach back to Friday
 REFRESH_DAYS = 4
 # Free-tier minutes are consumed with a per-OS multiplier
 OS_MULTIPLIER = {"windows": 2, "macos": 10}
@@ -67,7 +67,7 @@ def paged(token: str, path: str, key: str | None, params: dict | None = None) ->
 
 
 def private_repos(token: str, org: str) -> list[str]:
-    # Actions in public repos are not billed, so not counted
+    # Actions in public repos are not billed, so skip them
     repos = paged(token, f"orgs/{org}/repos", None, {"type": "all"})
     return sorted(r["name"] for r in repos if r["visibility"] != "public")
 
@@ -128,7 +128,7 @@ def collect_day(token: str, org: str, repos: list[str], day: dt.date, previous: 
 def needs_fetch(path: Path) -> bool:
     if not path.exists():
         return True
-    # Without unreadable, the record was never checked for all repos being readable, so refetch
+    # A record without unreadable was never checked for whether all repos could be read, so refetch it
     unreadable = json.loads(path.read_text()).get("unreadable")
     return unreadable is None or bool(unreadable)
 
@@ -142,7 +142,7 @@ def main() -> None:
     token = os.environ.get("ORG_READ_TOKEN") or sys.exit("error: ORG_READ_TOKEN is not set")
     org = os.environ.get("GITHUB_ORG") or sys.exit("error: GITHUB_ORG is not set")
     yesterday = dt.datetime.now(JST).date() - dt.timedelta(days=1)
-    # Run records are never deleted, so backfill days missing from data/ back to this. Defaults to the 1st of last month, enough for the monthly projection and the 4-week table
+    # Run records are never deleted, so backfill days missing from data/ back to this date. Defaults to the 1st of last month, enough for the monthly projection and the 4-week table
     first_day = (dt.date.fromisoformat(os.environ["ACTIONS_FIRST_DAY"]) if os.environ.get("ACTIONS_FIRST_DAY")
                  else (yesterday.replace(day=1) - dt.timedelta(days=1)).replace(day=1))
     days = [args.date] if args.date else [
