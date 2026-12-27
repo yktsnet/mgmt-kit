@@ -292,3 +292,23 @@ def test_screen_shows_source_and_load_time(drive, monkeypatch):
 
     html = sync_client(drive, monkeypatch).get("/now").text
     assert re.search(r'<span class="meta">手元のフォルダから \d\d:\d\d:\d\d に読み込み</span>', html)
+
+
+def test_corrupt_file_does_not_stop_the_others(drive, db):
+    (drive / "candidates" / "noah-reed.xlsx").write_bytes(b"not a workbook")
+    result = sync(XlsxFolderSource(drive), db)
+    assert list(result.errors) == ["candidates/noah-reed"]
+    assert db.execute("SELECT count(*) FROM candidates").fetchone()[0] == 5
+
+
+def test_failed_load_keeps_the_time_of_the_last_one(drive, monkeypatch):
+    from app.sources.xlsx_folder import XlsxFolderSource as Source
+
+    c = sync_client(drive, monkeypatch)
+    c.app.state.board.synced_label = "01:02:03"
+
+    def down(self):
+        raise OSError("unreachable")
+
+    monkeypatch.setattr(Source, "list", down)
+    assert "手元のフォルダから 01:02:03 に読み込み" in c.get("/now").text

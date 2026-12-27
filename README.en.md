@@ -38,6 +38,8 @@ cd mgmt-kit/board
 docker compose up
 ```
 
+To start it without Docker, see [board/README.md](board/README.md) (in Japanese).
+
 Open http://localhost:8000. With no configuration, it starts in demo mode on the ten fictional members and candidates in `board/samples/`; pick a member on the login screen. Settings, review states and records live in a volume, so they survive `docker compose down` and `up`.
 
 To use it for real, in a company or similar, with Google sign-in and sheets read from Drive, configure Board with environment variables. They come in three groups: sign-in (`BOARD_GOOGLE_CLIENT_ID`, `BOARD_ALLOWED_DOMAIN`, `BOARD_MANAGERS`, `BOARD_SESSION_KEY`), reading the sheets (`BOARD_SOURCE`, `BOARD_DRIVE_FOLDER_ID`, `BOARD_SERVICE_ACCOUNT_KEY`, `BOARD_SYNC_INTERVAL`) and usage data (`BOARD_USAGE_DIR`). What each value means, and the setup steps, are in [board/docs/setup.md](board/docs/setup.md); the layout of the sheets on Drive is in [board/docs/sheets.md](board/docs/sheets.md).
@@ -81,7 +83,7 @@ Executives and HR only touch the sheets and Board's screens. Verdicts are writte
 | Manager | Review, Now, Hiring, Settings | Everything. Can approve reviews |
 | Reviewer (a member with assignees) | Review, Now | Reviews and records of their assignees. Their own review only once approved |
 | Member with Hiring | Now, Hiring | All of hiring |
-| Member | Now | Their own row and the team average |
+| Member | Now | Their own row and the team average. Once their own review is Approved, the Reviews tab shows it too |
 
 Roles can overlap. The rules for what each role sees, and why, are under "見せる範囲" in [board/docs/decisions.md](board/docs/decisions.md).
 

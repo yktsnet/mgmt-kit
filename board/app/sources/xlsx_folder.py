@@ -1,10 +1,12 @@
 """Read .xlsx files in a local folder. Used in place of Drive in the demo and tests."""
 
 import datetime as dt
+import zipfile
 from pathlib import Path
 
 from openpyxl import load_workbook
 
+from ..parse import SheetError
 from . import Book, FileRef
 
 
@@ -24,7 +26,10 @@ class XlsxFolderSource:
         return refs
 
     def read(self, ref: FileRef) -> Book:
-        wb = load_workbook(ref.id, read_only=True, data_only=True)
+        try:
+            wb = load_workbook(ref.id, read_only=True, data_only=True)
+        except (zipfile.BadZipFile, KeyError) as e:
+            raise SheetError("Excel のファイルとして開けない") from e
         try:
             return {ws.title: [list(row) for row in ws.iter_rows(values_only=True)] for ws in wb.worksheets}
         finally:

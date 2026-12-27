@@ -36,6 +36,8 @@ cd mgmt-kit/board
 docker compose up
 ```
 
+Docker を使わない起動の手順は [board/README.md](board/README.md) にある。
+
 http://localhost:8000 を開く。何も設定しなければ、`board/samples/` の架空の10人と候補者を読むデモで起動し、ログインの画面で在籍者を選んで入る。設定・評価の状態・記録は volume に置くので、`docker compose down` と `up` のあとも残る。
 
 会社などで実際に使うときは、Google のアカウントでログインし Drive のシートを読むように、環境変数で設定する。ログイン（`BOARD_GOOGLE_CLIENT_ID`・`BOARD_ALLOWED_DOMAIN`・`BOARD_MANAGERS`・`BOARD_SESSION_KEY`）、シートの読み込み（`BOARD_SOURCE`・`BOARD_DRIVE_FOLDER_ID`・`BOARD_SERVICE_ACCOUNT_KEY`・`BOARD_SYNC_INTERVAL`）、利用データ（`BOARD_USAGE_DIR`）の3つに分かれる。値の意味と手順は [board/docs/setup.md](board/docs/setup.md) に、Drive に置くシートの形は [board/docs/sheets.md](board/docs/sheets.md) にある。
@@ -79,7 +81,7 @@ flowchart TD
 | Manager | 評価・現在地・採用・設定 | すべて。評価を Approve できる |
 | Reviewer（担当を持つ Member） | 評価・現在地 | 担当する人の評価と記録。自分の評価は Approved になったものだけ |
 | Hiring を付けた Member | 現在地・採用 | 採用のすべて |
-| Member | 現在地 | 自分の行と、全員の平均 |
+| Member | 現在地 | 自分の行と、全員の平均。自分の評価が Approved になったら、評価のタブでそれも見られる |
 
 役割は重なる。見せる範囲の決まりと理由は [board/docs/decisions.md](board/docs/decisions.md) の「見せる範囲」にある。
 

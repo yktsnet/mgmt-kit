@@ -3,6 +3,7 @@
 import sqlite3
 from dataclasses import dataclass
 
+from .access import can_hire, is_manager, is_reviewer
 from .parse import AXES
 
 LEVELS_DESC = (5, 4, 3, 2, 1)
@@ -59,8 +60,14 @@ def requisitions(db: sqlite3.Connection) -> list[tuple[sqlite3.Row, list[int | N
     return out
 
 
-def errors(db: sqlite3.Connection) -> list[sqlite3.Row]:
-    return db.execute("SELECT path, error FROM files WHERE error IS NOT NULL ORDER BY path").fetchall()
+def errors(db: sqlite3.Connection, me: sqlite3.Row | None) -> tuple[list[sqlite3.Row], bool]:
+    """The unreadable files me may know about, and whether to tell a Reviewer that a review is among the hidden ones.
+
+    A path contains the name of the person it is about, and an unreadable review cannot be matched to its Reviewer."""
+    rows = db.execute("SELECT path, error, kind FROM files WHERE error IS NOT NULL ORDER BY path").fetchall()
+    shown = [r for r in rows if is_manager(me) or (r["kind"] == "candidate" and can_hire(me))]
+    reviews_hidden = any(r["kind"] == "review" for r in rows if r not in shown)
+    return shown, reviews_hidden and is_reviewer(db, me)
 
 
 def people(db: sqlite3.Connection) -> list[sqlite3.Row]:

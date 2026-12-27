@@ -50,11 +50,11 @@ class Board:
             try:
                 sync(self.source, self.db)
                 sync_usage(self.cfg.usage_dir, self.db)
+                self.synced_label = dt.datetime.now().strftime("%H:%M:%S")
             except Exception:
-                # Even if the source is temporarily down, render with the last values read
+                # Even if the source is temporarily down, render with the last values read, and keep showing when that was
                 logger.exception("sync failed")
             self.synced_at = time.monotonic()
-            self.synced_label = dt.datetime.now().strftime("%H:%M:%S")
 
 
 class ItemKey(BaseModel):
@@ -192,11 +192,13 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
 
     def render(request: Request, name: str, **ctx) -> HTMLResponse:
         me = current_user(request)
+        errors, review_unreadable = views.errors(board.db, me)
         ctx.update(
             me=me,
             can_hire=access.can_hire(me),
             has_reviews=access.has_reviews(board.db, me),
-            errors=views.errors(board.db),
+            errors=errors,
+            review_unreadable=review_unreadable,
             synced=board.synced_label,
             source="Drive" if board.cfg.source == "drive" else "手元のフォルダ",
             page=name,
