@@ -1,32 +1,34 @@
-[🇯🇵 日本語](README.md) | [🇬🇧 English](README.en.md)
+[🇬🇧 English](README.md) | [🇯🇵 日本語](README.ja.md)
 
 # mgmt-kit
 
 [![board](https://github.com/yktsnet/mgmt-kit/actions/workflows/board.yml/badge.svg)](https://github.com/yktsnet/mgmt-kit/actions/workflows/board.yml)
 
-このリポは、AI エージェントで開発するチームの仕事と、それを評価するエンジニアでない人をつなぎ、採用・育成・評価を同じ評価基準で決められるようにする。
-中心はウェブアプリ Board で、判定は使い慣れたスプレッドシートに書くだけでよい。
+This repository connects the work of teams building with AI agents to the people who evaluate it but are not engineers, so hiring, growth and reviews are decided on one set of criteria.
+At its center is the web app Board; verdicts only need to be written in a familiar spreadsheet.
+
+Documents linked from this page are in Japanese unless noted.
 
 ## Screens
 
 | | |
 |---|---|
-| **評価**<br>![評価の1人のページ。軸ごとの段階と、細目ごとの判定と根拠](board/docs/screenshots/review.png) | **現在地**<br>![現在地。次に上げる1軸と、Claude Code の利用状況](board/docs/screenshots/now.png) |
-| 細目ごとの判定と根拠から、軸の段階と本人の段階を決める。Reviewer が Submit し、Manager が Approve する。AI開発のワークフロー運用の細目には、Claude Code の利用データにあるスキルの回数を添える | 評価と評価のあいだに、一人ずつの次に上げる1軸を決める。Claude Code の利用状況を、全員の平均と並べて見る |
-| **採用**<br>![採用の一覧。採用枠の求める高さと、候補者の軸の段階](board/docs/screenshots/hiring.png) | **設定**<br>![設定。軸×段階の定義の細目と Evidence](board/docs/screenshots/settings.png) |
-| 在籍者と同じ細目を面接で判定し、採用枠の求める高さに届いていない軸を赤で出す。選考の段階はここで進める | 軸×段階の定義の細目と版、在籍者の Reviewer と役割、採用枠を決める。評価か面接が使った版は直せず、New version を作る |
+| **Review**<br>![One person's review page: levels on the eight axes, with a verdict and evidence for each item](board/docs/screenshots/review.png) | **Now**<br>![Now: the one axis to raise next, and Claude Code usage](board/docs/screenshots/now.png) |
+| Levels for each axis and for the person follow from the verdicts and evidence on each item. The reviewer submits and the manager approves. Items on axis B show skill counts from Claude Code usage data | Between reviews, pick the one axis each person raises next. Claude Code usage is shown next to the team average |
+| **Hiring**<br>![Hiring list: the level each opening requires, and each candidate's level per axis](board/docs/screenshots/hiring.png) | **Settings**<br>![Settings: items and evidence for the axis × level definition](board/docs/screenshots/settings.png) |
+| Interviews judge the same items as for current members. Axes below what the opening requires are shown in red. The selection stage advances here | Set the items and version of the axis × level definition, each member's reviewer and roles, and the openings. A version already used by a review or interview cannot be edited; create a new version instead |
 
 ## Why
 
-採用・育成・評価を決めるのは、経営や人事など、エンジニアでない人であることも多い。ところがエンジニアの仕事はリポジトリの成果物と AI の使い方に残っていて、その人たちからは読みにくい。読めないまま決めると、基準は見る人ごとにぶれ、採用・育成・評価がそれぞれ別の尺度で回る。制度の間の食い違いは、人が調整し続けることになる。
+Hiring, growth and reviews are often decided by people who are not engineers, such as executives and HR. But engineers' work shows up in repository output and in how they use AI, which those people find hard to read. Decide without being able to read it, and the criteria vary with whoever is looking, and hiring, growth and reviews each run on their own scale. People end up reconciling the gaps between them forever.
 
-mgmt-kit は、経営や人事のやり方を変えずに、採用・育成・評価を1つの評価基準 ladder で決められるようにする。判定と面接の記録はスプレッドシートに書くだけでよく、それを段階に直す Board はエンジニアが用意して動かす。
+mgmt-kit lets executives and HR decide hiring, growth and reviews on one set of criteria, ladder, without changing how they work. Verdicts and interview notes only need to be written in spreadsheets, and the engineers set up and run Board, which turns them into levels.
 
-ladder は何を測るかを8つの軸に、どこまで一人で任せられるかを L1〜L5 の5段階に分けた表である。各セルの判定文は、リポジトリの何を開けば真偽を確かめられるかが分かる形で書いてある。
+ladder is a table that splits what is measured into eight axes and how much a person can be left to handle alone into five levels, L1 to L5. Each cell's verdict text says what to open in the repository to check whether it holds.
 
-開く場所がチームで揃っていなければ、判定文では確かめられない。そこで、AI エージェントと開発を進める手順（型）を [sdlc-kit](https://github.com/yktsnet/sdlc-kit) からチームに配り、成果物の形と置き場を揃える。型は軸を決めてから作る。何を測るかを決めずに標準化すると、揃うのはファイルの書式だけで、評価に要る中身が成果物に入らない。
+If the places to open differ across the team, the verdict texts cannot be checked. So the team is given a workflow, a set of procedures for developing with AI agents, which aligns the shape and location of output. [sdlc-kit](https://github.com/yktsnet/sdlc-kit) distributes it. The workflow is built after the axes are decided: standardize without deciding what to measure, and only the file format gets aligned; the substance a review needs never shows up in the output.
 
-軸は在籍者にも候補者にも共通で、替えるのは評価の材料だけである。採用だけ別の基準にすると、入れた人を育てる段になって尺度が合わない。
+The axes are shared by members and candidates; only the evidence changes. Hire on a separate standard and the scale no longer fits once you start growing the people you hired.
 
 ## Quick Start
 
@@ -36,82 +38,82 @@ cd mgmt-kit/board
 docker compose up
 ```
 
-Docker を使わない起動の手順は [board/README.md](board/README.md) にある。
+To start it without Docker, see [board/README.md](board/README.md) (in Japanese).
 
-http://localhost:8000 を開く。何も設定しなければ、`board/samples/` の架空の10人と候補者を読むデモで起動し、ログインの画面で在籍者を選んで入る。設定・評価の状態・記録は volume に置くので、`docker compose down` と `up` のあとも残る。
+Open http://localhost:8000. With no configuration, it starts in demo mode on the ten fictional members and candidates in `board/samples/`; pick a member on the login screen. Settings, review states and records live in a volume, so they survive `docker compose down` and `up`.
 
-会社などで実際に使うときは、Google のアカウントでログインし Drive のシートを読むように、環境変数で設定する。ログイン（`BOARD_GOOGLE_CLIENT_ID`・`BOARD_ALLOWED_DOMAIN`・`BOARD_MANAGERS`・`BOARD_SESSION_KEY`）、シートの読み込み（`BOARD_SOURCE`・`BOARD_DRIVE_FOLDER_ID`・`BOARD_SERVICE_ACCOUNT_KEY`・`BOARD_SYNC_INTERVAL`）、利用データ（`BOARD_USAGE_DIR`）の3つに分かれる。値の意味と手順は [board/docs/setup.md](board/docs/setup.md) に、Drive に置くシートの形は [board/docs/sheets.md](board/docs/sheets.md) にある。
+To use it for real, in a company or similar, with Google sign-in and sheets read from Drive, configure Board with environment variables. They come in three groups: sign-in (`BOARD_GOOGLE_CLIENT_ID`, `BOARD_ALLOWED_DOMAIN`, `BOARD_MANAGERS`, `BOARD_SESSION_KEY`), reading the sheets (`BOARD_SOURCE`, `BOARD_DRIVE_FOLDER_ID`, `BOARD_SERVICE_ACCOUNT_KEY`, `BOARD_SYNC_INTERVAL`) and usage data (`BOARD_USAGE_DIR`). What each value means, and the setup steps, are in [board/docs/setup.md](board/docs/setup.md); the layout of the sheets on Drive is in [board/docs/sheets.md](board/docs/sheets.md).
 
 ## How it works
 
 ```mermaid
 flowchart TD
-    Dev(["👩‍💻 エンジニア"]) ==>|型のスキルで開発| Out[/"📁 リポの成果物"/]
-    Dev -.->|使った記録| Use[/"📊 AI の利用データ"/]
-    Out -.->|commit・PR の数| Use
-    Out ==>|判定文で確かめる| Rev(["🧑‍⚖️ Reviewer"])
-    subgraph Biz["経営や人事が触るもの"]
-        Sheet[/"📝 スプレッドシート"/] -.-> Board{{"📋 Board"}}
+    Dev(["👩‍💻 Engineers"]) ==>|develop with workflow skills| Out[/"📁 Repo output"/]
+    Dev -.->|usage records| Use[/"📊 AI usage data"/]
+    Out -.->|counts of commits, PRs| Use
+    Out ==>|checked against verdict texts| Rev(["🧑‍⚖️ Reviewer"])
+    subgraph Biz["What executives and HR touch"]
+        Sheet[/"📝 Spreadsheets"/] -.-> Board{{"📋 Board"}}
     end
-    Rev ==>|判定を書く| Sheet
-    Use -.->|型を回しているか| Board
-    Board ==>|段階・次の1軸| Boss(["👔 経営・人事"])
+    Rev ==>|write verdicts| Sheet
+    Use -.->|running the workflows?| Board
+    Board ==>|levels, next axis| Boss(["👔 Executives, HR"])
 ```
 
-太線は人の操作、点線は usage と Board が自動で集めて読み込む流れである。
+Thick lines are people's actions; dotted lines are what usage and Board collect and read automatically.
 
-型を回すと、仕事は成果物と利用データに残り、それぞれ別のことを判定する材料になる。
+Running the workflows leaves the work in output and in usage data, and each is evidence for a different judgment.
 
-- **成果物で段階を決める**。型が成果物の形と置き場を揃え、ladder の判定文は「リポジトリの何を開けば真偽が確かめられるか」が分かる形で書いてある。Reviewer は判定文が指す場所を開いて判定し、根拠と一緒にシートに書く。候補者には成果物が無いので、面接官は同じ判定文を面接での聞き取りに当てる
-- **利用データで型どおりに開発しているかを見る**。usage は Claude Code の使い方（トークン量・スキル・サブエージェント）と GitHub の作業の量（commit・PR・Issue・行数）をメンバー別に毎日集め、使った量に見合った作業が Issue と PR として出ているかを見比べられるようにする。どこを見て何が足りないと判断するかは [あるべき姿](usage/tools/usage/claude-code/README.md#あるべき姿) にある
+- **Output sets the level.** The workflows align the shape and location of output, and each ladder verdict text is written so it says what to open in the repository to check whether it holds. Reviewers open the place a verdict points to, judge it, and write the verdict with its evidence in the sheet. Candidates have no output, so interviewers apply the same verdict texts to what they hear in interviews
+- **Usage data shows whether people develop the way the workflows prescribe.** usage collects, per member and every day, how Claude Code is used (tokens, skills, subagents) and the amount of work on GitHub (commits, PRs, issues, lines), so you can compare whether work matching the amount used comes out as issues and PRs. What to look at and how to tell what is missing is in [the target state](usage/tools/usage/claude-code/README.md#あるべき姿)
 
-経営や人事が触るのはシートと Board の画面だけである。判定はシートに書くので、Reviewer や面接官もエンジニアでなくてよい。採用の可否や次に上げる軸を決めるのは人で、Board は判断の材料を並べる。
+Executives and HR only touch the sheets and Board's screens. Verdicts are written in the sheets, so reviewers and interviewers do not need to be engineers either. People decide whether to hire and which axis to raise next; Board lays out what they need to decide.
 
 ### Inputs
 
-| 入力 | Board での使い方 | 置き場 |
+| Input | How Board uses it | Location |
 |---|---|---|
-| ladder | 8軸5段階と各セルの判定文。Board の定義の初版になり、運用しながら Board の設定で直していく | `ladder/` |
-| usage | Claude Code の利用データと、GitHub の作業の量。AI開発のワークフロー運用の評価に型のスキルの回数を添え、現在地に利用状況を出す | `usage/` |
+| ladder | Eight axes, five levels and a verdict text for each cell. It becomes the first version of Board's definition, which is then refined in Board's settings | `ladder/` |
+| usage | Claude Code usage data and the amount of work on GitHub. Adds counts of the workflow skills to the review of axis B (running AI development workflows) and shows usage on the Now tab | `usage/` |
 
 ### Roles
 
-| 役割 | 見えるタブ | 見える範囲 |
+| Role | Tabs | Scope |
 |---|---|---|
-| Manager | 評価・現在地・採用・設定 | すべて。評価を Approve できる |
-| Reviewer（担当を持つ Member） | 評価・現在地 | 担当する人の評価と記録。自分の評価は Approved になったものだけ |
-| Hiring を付けた Member | 現在地・採用 | 採用のすべて |
-| Member | 現在地 | 自分の行と、全員の平均。自分の評価が Approved になったら、評価のタブでそれも見られる |
+| Manager | Review, Now, Hiring, Settings | Everything. Can approve reviews |
+| Reviewer (a member with assignees) | Review, Now | Reviews and records of their assignees. Their own review only once approved |
+| Member with Hiring | Now, Hiring | All of hiring |
+| Member | Now | Their own row and the team average. Once their own review is Approved, the Reviews tab shows it too |
 
-役割は重なる。見せる範囲の決まりと理由は [board/docs/decisions.md](board/docs/decisions.md) の「見せる範囲」にある。
+Roles can overlap. The rules for what each role sees, and why, are under "見せる範囲" in [board/docs/decisions.md](board/docs/decisions.md).
 
 ## Tech Stack
 
 | Layer | Technology | Reason |
 |---|---|---|
-| 画面と API | FastAPI と Jinja2 の HTML | フロントエンドのビルドを持たず、Python だけで直せる |
-| 入力 | Google スプレッドシート（Sheets API）、デモは手元の `.xlsx`（openpyxl） | 判定する人は使い慣れたシートに書くだけでよい。本番とデモで同じ読み方にする |
-| 保存 | SQLite（Docker の volume） | 定義・在籍者・状態・記録は Board だけが持ち、シートと二重に持たない |
-| ログイン | Sign in with Google（google-auth） | パスワードを持たず、誰が入れるかを Workspace の側で決める |
-| 利用データ | usage の日ごとの JSON | 毎日の集計をそのまま読み、評価の材料に添える |
-| 起動 | Docker Compose | `docker compose up` だけでデモが起動する |
+| Screens and API | FastAPI with Jinja2 HTML | No frontend build; everything can be changed in Python |
+| Input | Google Sheets (Sheets API); the demo reads local `.xlsx` (openpyxl) | Deciders only write in a familiar sheet. Production and the demo read it the same way |
+| Storage | SQLite (a Docker volume) | The definition, members, states and records live only in Board and are never duplicated in the sheets |
+| Sign-in | Sign in with Google (google-auth) | No passwords to keep; who can get in is decided on the Workspace side |
+| Usage data | usage's daily JSON | Reads the daily tally as is and adds it to the evidence |
+| Run | Docker Compose | `docker compose up` alone starts the demo |
 
 ## Design Decisions
 
-- **入力は Excel ではなく Google スプレッドシートにする**: Drive の `.xlsx` は互換モードや同期の競合が出る。やることは値の入力と簡単な集計なので、Excel にしか無い機能は要らない
-- **シートは写しとして読み、定義・在籍者と役割・採用枠・評価と選考の状態は Board が持つ**: 定義や担当をシートと二重に持つと、どちらが正しいかで迷う
-- **定義は版を持ち、評価か面接が使った版は直せない**: 過去の判定の前提があとから変わらないようにする
-- **候補者にも在籍者と同じ細目を当てる**: 同じ尺度で並べるため。利用データは候補者に無いので、採用には出さない
-- **見せる範囲は1つの決まりで絞る**: 一覧・1人のページ・現在地・API を画面ごとに絞ると、どこかで漏れる
-- **利用データだけで点は付けない**: 評価と評価のあいだの現状を見る材料にとどめる
+- **Input is Google Sheets, not Excel**: `.xlsx` files on Drive run into compatibility mode and sync conflicts. The job is entering values and simple tallies, so nothing only Excel has is needed
+- **Sheets are read as a copy; Board holds the values everything rests on**: keeping the definition or assignments in both places leaves you unsure which is right
+- **The definition is versioned, and a version used by a review or interview cannot be edited**: the premises of past verdicts must not change afterwards
+- **Candidates are judged on the same items as members**: so both line up on one scale. Candidates have no usage data, so it is not shown in hiring
+- **What each role sees is narrowed by one rule**: narrowing the list, the person page, Now and the API separately lets something leak somewhere
+- **Usage data alone never sets a score**: it only shows how things stand between reviews
 
-決めたことの全文と、対象外にしたものは [board/docs/decisions.md](board/docs/decisions.md) にある。
+The full list of decisions, and what is out of scope, is in [board/docs/decisions.md](board/docs/decisions.md) (Japanese).
 
 ## Without Board
 
-Board を使わずに、評価基準と集計だけを持ち込むこともできる。
+You can also bring in just the ladder and the usage reports, without Board.
 
-**採点の skill**: 採点する相手の成果物があるリポジトリへ、`docs/` ごとコピーして使う。採点結果は8軸の点・段階・次に上げる1軸で、既定でファイルに書かない。置き場と実名の扱いは、残すと決めた側が先に決める。
+**Scoring skill**: copy it, together with `docs/`, into the repository that holds the work of the person being scored. A score is the eight axis scores, the level and the one axis to raise next, and it is not written to a file by default. Whoever decides to keep scores decides first where they go and how real names are handled.
 
 ```bash
 git clone https://github.com/yktsnet/mgmt-kit.git
@@ -119,37 +121,37 @@ cp mgmt-kit/ladder/docs/{ladder,scoring,hiring,adapt}.md ~/repos/target/docs/
 cp -r mgmt-kit/ladder/.claude/skills/ladder-score ~/repos/target/.claude/skills/
 ```
 
-**利用状況の集計**: Claude Code の利用データをメンバー別に毎日並べ、組織の GitHub Actions の分数も数える。`usage/` は取り込み先の配置を写した形なので、管理用のリポジトリへコピーし、サンプルのデータと名簿を消す。
+**Usage reports**: lays out Claude Code usage per member every day, and also counts the organization's GitHub Actions minutes. `usage/` mirrors the layout of the repository it goes into, so copy it into a repository for management and delete the sample data and roster.
 
 ```bash
-cp -R mgmt-kit/usage/. <管理用のリポジトリ>/
-cd <管理用のリポジトリ>/tools/usage
+cp -R mgmt-kit/usage/. <management-repo>/
+cd <management-repo>/tools/usage
 rm -rf claude-code/{data,members,charts} github-actions/{data,charts} claude-code/github.json
 ```
 
-そのあとはコピーした [tools/usage/README.md](usage/tools/usage/README.md) の「導入の手順」に従い、「組織に合わせて替える値」を直す。
+Then follow "導入の手順" (setup) in the copied [tools/usage/README.md](usage/tools/usage/README.md) and change the values listed under "組織に合わせて替える値".
 
 ## Scope
 
-- usage は GitHub で Issue と PR を中心に仕事を進め、Claude Code を使うチームを前提にする。GitLab や別のエージェントで進めた仕事は評価できない
-- 候補者には利用データが無いので、usage は在籍者にだけ当てる
-- Board が約束する振る舞いと、それを守るテストは [保証の一覧](docs/guarantees.md)（英語）にある。一覧はテストの直前の `Guarantee:` コメントから書き出す。人は一覧を通して読まない。知りたいことを聞けば、エージェントが一覧を引き、約束の文と守っているテストを示して答える。載っていない振る舞いは予告なく変わりうる
-- サンプルの人・リポ・データはすべて架空である。usage のダミーデータは `scripts/sample-usage.py` が作り、続けて各集計の `render.py` で表とグラフを作り直す
+- usage assumes a team that works through GitHub issues and PRs and uses Claude Code. Work done on GitLab or with other agents cannot be evaluated
+- Candidates have no usage data, so usage applies only to current members
+- What Board promises, and the tests that hold it to those promises, is in [the list of guarantees](docs/guarantees.md), generated from the `Guarantee:` comment right before each test. People do not read the list through: they ask what they want to know, and the agent looks it up and answers with the promise and the test that holds it. Behavior not listed there may change without notice
+- All people, repositories and data in the samples are fictional. `scripts/sample-usage.py` generates the dummy usage data, then each report's `render.py` rebuilds its tables and charts
 
 ## Docs
 
-| 文書 | 中身 |
+| Document | Contents |
 |---|---|
-| [ladder/docs/ladder.md](ladder/docs/ladder.md) | 8軸5段階と各セルの判定文、判定の材料にするもの。正本の分け方は ladder/README.md にある |
-| [ladder/docs/personas.md](ladder/docs/personas.md) | 各段階の参照ペルソナ |
-| [ladder/docs/scoring.md](ladder/docs/scoring.md) | 在籍者を採点し、次に上げる軸を決める手順 |
-| [ladder/docs/hiring.md](ladder/docs/hiring.md) | 同じ軸を候補者に当てる手順 |
-| [ladder/docs/adapt.md](ladder/docs/adapt.md) | 自社へ持ち込むときの差し替え方 |
-| [ladder/docs/ref/sources.md](ladder/docs/ref/sources.md) | 下敷きにした公開ラダーとライセンス |
-| [ladder/README.md](ladder/README.md) | 評価基準の全体を図でつかむスライド |
-| [usage/tools/usage/claude-code/README.md](usage/tools/usage/claude-code/README.md) | Claude Code の利用状況の表と、あるべき姿 |
-| [board/README.md](board/README.md) | Board を直す人向けの入口 |
-| [training/README.md](training/README.md) | 客先常駐の社員向けAI勉強会の提案資料 |
+| [ladder/docs/ladder.md](ladder/docs/ladder.md) | Eight axes, five levels, the verdict text for each cell, and what to read when judging. How the source of truth is split is in ladder/README.md |
+| [ladder/docs/personas.md](ladder/docs/personas.md) | Reference personas for each level |
+| [ladder/docs/scoring.md](ladder/docs/scoring.md) | Scoring a member and choosing the next axis to raise |
+| [ladder/docs/hiring.md](ladder/docs/hiring.md) | Applying the same axes to candidates |
+| [ladder/docs/adapt.md](ladder/docs/adapt.md) | What to replace when bringing it into your company |
+| [ladder/docs/ref/sources.md](ladder/docs/ref/sources.md) | The public ladders it builds on, and their licenses |
+| [ladder/README.md](ladder/README.md) | Slides that give the whole ladder at a glance |
+| [usage/tools/usage/claude-code/README.md](usage/tools/usage/claude-code/README.md) | The Claude Code usage tables, and the target state |
+| [board/README.md](board/README.md) | Entry point for people changing Board |
+| [training/README.md](training/README.md) | A proposal for AI study sessions for engineers placed at client sites |
 
 ## License
 
