@@ -1,6 +1,6 @@
-"""Edit settings (Ladder definition and versions, members with Reviewer, role and hiring access, openings). The app holds them, not Drive.
+"""Edit settings (Ladder definition and versions, members with their Reviewer, role, and Hiring access, and openings). The app holds them, not Drive.
 
-Before editing, validate with the same rules as reading. Raise SheetError if the rules are broken.
+Validate each edit first, with the same rules as for reading. Raise SheetError if they are broken.
 """
 
 import sqlite3
@@ -83,7 +83,7 @@ def _people_rows(db: sqlite3.Connection) -> list[sqlite3.Row]:
 
 
 def register(db: sqlite3.Connection, email: str, manager: bool) -> None:
-    """Put someone who logged in with real Google on the roster. New people join as Member, or Manager if manager. Never demotes a Manager."""
+    """Put someone who logged in with real Google on the roster. New people join as Member, or as Manager if manager is true. Never demotes a Manager."""
     with db:
         db.execute(
             "INSERT INTO people (email, name, evaluator, role, hiring) VALUES (?, ?, NULL, 'member', 0) ON CONFLICT(email) DO NOTHING",
@@ -130,7 +130,7 @@ def set_requisition(db: sqlite3.Connection, name: str, count: int, target: dict[
 
 
 def seed(db: sqlite3.Connection, ladder_md: Path, demo: bool) -> None:
-    """Insert only when settings are empty. Build the first definition version from ladder.md; in the demo, also insert dummy members and openings."""
+    """Insert initial data only when settings are empty. Build the first definition version from ladder.md; in the demo, also insert dummy members and openings."""
     with db:
         if db.execute("SELECT 1 FROM definition_items LIMIT 1").fetchone() is None and ladder_md.is_file():
             db.executemany(

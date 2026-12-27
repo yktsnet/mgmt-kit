@@ -2,7 +2,7 @@
 
 import math
 
-# Colors are held by role, with separate shades for light and dark (GitHub passes the color scheme to <img> SVGs too).
+# Colors are assigned by role, with separate shades for light and dark (GitHub passes the color scheme to <img> SVGs too).
 # Series colors are fixed to their subject, never reassigned by order
 SERIES = [
     ("#2a78d6", "#3987e5"), ("#eb6834", "#d95926"), ("#1baf7a", "#199e70"), ("#eda100", "#c98500"),

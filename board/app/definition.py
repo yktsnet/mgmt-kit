@@ -1,4 +1,4 @@
-"""Items of the definition (Ladder). Each cell of 8 axes x 5 levels is split into items, kept per version.
+"""Items of the definition (Ladder). Each cell of the 8 axes x 5 levels is split into items, kept per version.
 
 The app holds the definition. parse_definition validates a definition received as rows.
 """

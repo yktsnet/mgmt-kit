@@ -19,11 +19,11 @@ DOMAIN = "example.com"
 # Most tokens read per day are cheap cache reads, so set a high tokens-per-dollar ratio
 TOKENS_PER_USD = 1_600_000
 
-# Set a tendency per person so that the "ideal state" and the failure patterns in README.md are visible.
+# Set a tendency per person so that the target state and the failure patterns in README.md are visible.
 # (name, GitHub, typical cost per weekday, share of days used, main effort, main model,
 #  skill calls per active day, tendency to open Issues, share of commits that become PRs)
 MEMBERS = [
-    # Ideal state: follows the workflows, with enough volume
+    # Target state: follows the workflows, with enough volume
     ("alice-walker", "alicew", 260, 0.95, ["medium", "high", "xhigh", "low"], ["opus 5.5", "sonnet 5.5", "haiku 5.5"], 2.5, 8, 0.45),
     ("emma-hughes", "emmah", 110, 0.95, ["medium", "high", "low"], ["opus 5.5", "sonnet 5.5"], 2.0, 4, 0.4),
     # High volume but does not follow the workflows
@@ -47,7 +47,7 @@ STYLE = {
 }
 # A person who uses it only one day a week
 RARE = "jack-foster"
-# Skills such as sdlc-kit's flow-team and doc-style, weighted by how often they are used
+# Skills from sdlc-kit units such as flow-team and doc-style, weighted by how often they are used
 SKILLS = {"issue-work": 5, "issue-draft": 2, "rework-review": 2, "jp-writing": 1, "md-writing": 1,
           "daily-report": 1, "guarantee-audit": 0.5, "grasp": 0.3}
 # A custom skill alice-walker wrote that other members also use

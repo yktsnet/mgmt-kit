@@ -24,7 +24,7 @@ def state_of(db: sqlite3.Connection, email: str, period: str) -> sqlite3.Row | N
 
 
 def allowed(db: sqlite3.Connection, me: sqlite3.Row, email: str, period: str, ready: bool) -> list[str]:
-    """Actions me can take. Submit only once verdicts are all in; Approve only by a Manager."""
+    """Actions that me can take. Submit only once verdicts are all in; Approve only by a Manager."""
     person = db.execute("SELECT evaluator FROM people WHERE email = ?", (email,)).fetchone()
     is_manager = me["role"] == "manager"
     is_reviewer = person is not None and person["evaluator"] == me["email"]

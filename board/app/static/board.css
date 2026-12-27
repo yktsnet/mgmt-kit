@@ -1,4 +1,4 @@
-/* All look-and-feel rules live only here. Colors match the navy, teal and gold of ladder/slides.html */
+/* All styling rules live here and nowhere else. Colors match the navy, teal, and gold of ladder/slides.html */
 :root {
   --navy: #1B2A5E; --navy-2: #2A3B75; --teal: #1C6E8C; --gold: #B8860B; --crim: #9B2C2C;
   --bg: #F3F5F9; --surface: #FFFFFF; --head: #EEF2F8; --line: #D5DAE5;
@@ -15,7 +15,7 @@ body {
 }
 @media (min-width: 1800px) { body { font-size: 15px; } }
 @media (min-width: 2200px) { :root { --page: 1920px; } body { font-size: 16px; } }
-/* Change only the text color. Cancels the 11px of .muted in the Now tab's SVG charts also applying to tables in the same document */
+/* Set only the text color. This stops the 11px .muted rule of the Now tab's SVG charts from applying to tables in the same document */
 td.muted, span.muted, p.muted { color: var(--muted); font-size: inherit; }
 a { color: var(--teal); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -285,7 +285,7 @@ tfoot tr.average td { border-top: 2px solid var(--line); background: var(--head)
   th.ax, td.ax { width: auto; padding-left: 4px; padding-right: 4px; }
   th, td { padding: 8px 8px; }
 
-  /* Items drops the axes-as-columns table and stacks axes vertically per level. Item text and rationale wrap at the screen width */
+  /* Items: instead of a table with axes as columns, stack the axes vertically per level. Item text and rationale wrap at the screen width */
   table.grid, table.grid tbody, table.grid tr, table.grid td { display: block; width: 100%; min-width: 0; }
   table.grid thead { display: none; }
   table.grid tr { border-top: 1px solid var(--line); }
@@ -295,10 +295,10 @@ tfoot tr.average td { border-top: 2px solid var(--line); background: var(--head)
   table.grid td[data-axis]::before { content: attr(data-axis); display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin: 4px 0 2px; }
   table.grid td.none { display: none; }
 
-  /* The hiring list collapses to name, hiring stage and axis levels. Red cells show unmet axes; axes to ask next are on the candidate page */
+  /* The hiring list collapses to name, hiring stage, and axis levels. Red cells show unmet axes; axes to ask next are on the candidate page */
   .wide-only { display: none; }
   .stage { padding: 1px 6px; }
-  /* Tighten the axis column padding to fit 8 axes beside name and stage within a width of 390 */
+  /* Tighten the axis column padding to fit 8 axes beside name and stage within 390px */
   table.roster.hiring th.ax, table.roster.hiring td.ax { padding-left: 1px; padding-right: 1px; }
   table.roster.hiring td:first-child { white-space: normal; }
   table.roster.hiring .lv { min-width: 0; padding: 1px 3px; }

@@ -1,6 +1,6 @@
-"""Read the daily usage JSON and total each member's recent input and output volume.
+"""Read the daily usage JSON and total each member's recent usage and work output.
 
-The MD made by Actions is a table for people, so it is not read. The JSON format is defined in
+The MD that Actions generates is a table for people, so it is not read. The JSON format is defined in
 usage/tools/usage/claude-code/collect.py.
 """
 
@@ -50,7 +50,7 @@ def summarize(data_dir: Path, github: dict[str, str] | None = None) -> tuple[str
             name = login_of.get(login)
             if not name:
                 continue
-            # issues are counted by GitHub account, so map back to names via the roster and match members' emails
+            # Issues are counted by GitHub account, so map back to names via the roster and match members' emails
             email = next((e for e in out if e.split("@")[0] == name), None)
             if email:
                 out[email]["issues_opened"] += counts.get("opened", 0)

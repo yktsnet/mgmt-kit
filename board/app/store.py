@@ -1,4 +1,4 @@
-"""SQLite holding the values read in. Pages read only from here, not from the source."""
+"""SQLite store for the values read in. Pages read only from here, not from the source."""
 
 import sqlite3
 from pathlib import Path
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS candidate_records (
   kind TEXT NOT NULL,
   body TEXT NOT NULL
 );
--- The settings from here down (openings, definition, members) are held by the app. Not copies rebuilt from sheets, so sync does not delete them
+-- The app holds the settings from here down (openings, definition, members). They are not copies rebuilt from sheets, so sync does not delete them
 CREATE TABLE IF NOT EXISTS requisitions (
   name TEXT PRIMARY KEY,
   count INTEGER NOT NULL,
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS requisition_targets (
   value INTEGER NOT NULL,
   PRIMARY KEY (name, axis)
 );
--- usage totals for the last WINDOW_DAYS days. Not written by people, so rebuilt on every aggregation
+-- usage totals for the last WINDOW_DAYS days. No one edits them by hand, so they are rebuilt on every aggregation
 CREATE TABLE IF NOT EXISTS usage (
   email TEXT PRIMARY KEY,
   since TEXT NOT NULL,
@@ -158,7 +158,7 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if rebuild:
         db.executescript("DROP TABLE IF EXISTS interviews; DROP TABLE candidates;")
     db.executescript(SCHEMA)
-    # Drop tables and file records left in old-shape DBs that nothing reads. Their errors would stay on screen, so drop them together
+    # Drop tables and file records that old-shape DBs still hold but nothing reads. Drop the records too, or their errors stay on screen
     db.executescript(
         "DROP TABLE IF EXISTS scores; DROP TABLE IF EXISTS staff; DROP TABLE IF EXISTS personas;"
         "DELETE FROM files WHERE kind IN ('scoresheet', 'personas');"

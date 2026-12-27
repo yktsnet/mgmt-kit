@@ -61,7 +61,7 @@ def requisitions(db: sqlite3.Connection) -> list[tuple[sqlite3.Row, list[int | N
 
 
 def errors(db: sqlite3.Connection, me: sqlite3.Row | None) -> list[sqlite3.Row]:
-    """The unreadable files me may know about. A path contains the name of the person it is about."""
+    """The unreadable files that me is allowed to know about. A path contains the name of the person it is about."""
     rows = db.execute("SELECT path, error, kind FROM files WHERE error IS NOT NULL ORDER BY path").fetchall()
     return [r for r in rows if is_manager(me) or (r["kind"] == "candidate" and can_hire(me))]
 
@@ -80,7 +80,7 @@ def people(db: sqlite3.Connection) -> list[sqlite3.Row]:
 class ReviewRow:
     email: str
     name: str
-    # How filled in the verdicts are: not-started / in-progress / ready (levels all determined)
+    # How far the verdicts are filled in: not-started / in-progress / ready (levels all determined)
     status: str
     # State held by the app: draft / submitted / approved
     state: str
@@ -117,7 +117,7 @@ def _row(db: sqlite3.Connection, person: sqlite3.Row, file_id: str | None, perio
 
 
 def reviews(db: sqlite3.Connection, period: str | None, me: sqlite3.Row | None) -> list[ReviewerGroup]:
-    """List per Reviewer. Omit rows me cannot see, and Reviewer frames with no rows."""
+    """Reviews grouped by Reviewer. Omit rows me cannot see, and Reviewer frames with no rows."""
     from .access import can_see_review
 
     files = {r["email"]: r["file_id"] for r in db.execute("SELECT email, file_id FROM reviews WHERE period = ?", (period,))}
@@ -156,7 +156,7 @@ def review_detail(db: sqlite3.Connection, period: str, email: str):
     from .workflow import records, state_of
 
     st = state_of(db, email, period)
-    # If the sheet was edited after Submit, what was submitted and the verdicts on screen differ
+    # If the sheet was edited after Submit, the verdicts on screen differ from what was submitted
     edited_after = bool(st and sheet and st["state"] != "draft" and sheet["modified"] > st["at"])
     return {"person": person, "review": r, "row": row, "cells": cells, "sheet": sheet, "state": st, "edited_after": edited_after, "records": records(db, email, period)}
 
@@ -194,7 +194,7 @@ def next_axis(levels: dict) -> str | None:
 def now(db: sqlite3.Connection, me: sqlite3.Row | None) -> tuple[list[NowRow], list[tuple[str, list[str]]]]:
     """The next axis for each member me can see, and the people stuck at L2. usage_report builds the usage charts and tables.
 
-    Own row is shown, but level and next axis stay blank until the review is Approved.
+    Your own row is shown, but the level and next axis stay blank until the review is Approved.
     """
     from .access import can_see_person, can_see_review
 
@@ -281,7 +281,7 @@ def _targets(db: sqlite3.Connection, name: str) -> dict[str, int]:
 
 
 def openings(db: sqlite3.Connection) -> list[Opening]:
-    """Per opening, lay out the required levels and candidates' axis levels. Candidates of openings not in Settings go last."""
+    """For each opening, list the required levels and the candidates' axis levels. Candidates of openings not in Settings go last."""
     from .hiring import STAGES
 
     reqs = db.execute("SELECT * FROM requisitions ORDER BY rowid").fetchall()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the board sheet templates and fictional dummy candidates and reviews. The app holds settings (members, openings, definition), so they are not made here."""
+"""Regenerate the board sheet templates and fictional dummy candidates and reviews. The app holds settings (members, openings, definition), so they are not generated here."""
 
 import datetime as dt
 import shutil
@@ -23,7 +23,7 @@ PROFILE_LABELS = ["氏名", "メール", "応募枠", "版", "応募日", "経�
 INTERVIEWS_HEADER = ["回", "日付", "面接官", "所見"]
 # The app holds hiring stages (CANDIDATE_STAGES in app/demo.py). Here the amount of interviews matches the stage.
 # (name, opening, application date, source, [(interview date, interviewer, A-H, notes)]).
-# A-H are the levels seen in the interview. None is an axis not asked, UNOBSERVED one asked but with nothing to judge
+# A-H are the levels seen in the interview. None is an axis not asked, UNOBSERVED is one asked but with nothing to judge by
 UNOBSERVED = "?"
 CANDIDATES = [
     ("liam-price", "リード", "2026-03-02", "紹介", [
@@ -77,7 +77,7 @@ def judge(row: list, s, rationale: str) -> None:
     elif level <= s:
         row[4] = "○"
     elif level == s + 1:
-        # In the cell not reached, mark only the first item ×. The rest is decided without judging
+        # In the cell not reached, mark only the first item ×. The level is decided without judging the rest
         row[4] = "×" if row[2] == "a" else None
     if row[4] in ("○", "×"):
         row[5] = rationale
@@ -124,7 +124,7 @@ def candidate_book(profile: dict | None = None, interviews: list | None = None) 
 
 
 PERIOD_ID = "2026-H2"
-# Dummy reviews, with verdicts built from STAFF scores. In-progress people leave all but A and B blank; not-started people get no file
+# Dummy reviews, with verdicts built from STAFF scores. In-progress reviews have only A and B filled in; not-started people get no file
 REVIEW_DONE = ["emma-hughes", "ben-carter", "chloe-evans", "grace-turner", "henry-ward"]
 REVIEW_PARTIAL = ["daniel-brooks", "felix-grant"]
 
@@ -150,7 +150,7 @@ def review_book(name: str, scores: list, partial: bool) -> Workbook:
     for row in (["メール", f"{name}@{DOMAIN}"], ["期", PERIOD_ID], ["版", "v1"], ["Reviewer", f"{ev}@{DOMAIN}" if ev else None]):
         meta.append(row)
     meta.column_dimensions["B"].width = 30
-    # In-progress people leave all but A and B blank. An unobserved axis gets L2 unobserved
+    # In-progress reviews have only A and B filled in. An unobserved axis gets L2 unobserved
     marked = [UNOBSERVED if v is None else v for v in scores]
     if partial:
         marked[2:] = [None] * (len(AXES) - 2)

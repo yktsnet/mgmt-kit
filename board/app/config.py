@@ -27,7 +27,7 @@ class Config:
     google_client_id: str
     allowed_domain: str
     session_key: bytes
-    # Who becomes Manager on real Google login. The roster starts empty, so the first Manager is decided here
+    # Who becomes a Manager on real Google login. The roster starts empty, so this names the first Manager
     managers: frozenset[str]
     # If the last read is older than this many seconds, reload when a page is opened
     sync_interval: float

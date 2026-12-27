@@ -33,7 +33,7 @@ def db():
 
 
 def touch_later(path: Path) -> None:
-    # Make sure the modification time advances. Some file systems do not record finer than a second
+    # Make sure the modification time advances. Some file systems record nothing finer than a second
     t = time.time() + 10
     os.utime(path, (t, t))
 
