@@ -67,7 +67,7 @@ def items():
     return from_ladder_md(LADDER_MD.read_text(encoding="utf-8"))
 
 
-def judge(row: list, s) -> None:
+def judge(row: list, s, rationale: str) -> None:
     """Fill an item row with verdict and rationale from the level s seen on that axis."""
     level = int(row[1][1:])
     if s is None:
@@ -80,16 +80,16 @@ def judge(row: list, s) -> None:
         # In the cell not reached, mark only the first item ×. The rest is decided without judging
         row[4] = "×" if row[2] == "a" else None
     if row[4] in ("○", "×"):
-        row[5] = "PR と Issue を読んで確かめた"
+        row[5] = rationale
 
 
-def verdict_sheet(ws, scores: list | None) -> None:
+def verdict_sheet(ws, scores: list | None, rationale: str = "PR と Issue を読んで確かめた") -> None:
     from app.review import template_rows
 
     by_axis = dict(zip(AXES, scores or [None] * len(AXES), strict=True))
     for row in template_rows(items()):
         if row[0] in AXES:
-            judge(row, by_axis[row[0]])
+            judge(row, by_axis[row[0]], rationale)
         ws.append(row)
     dv = DataValidation(type="list", formula1='"○,×,未観測"', allow_blank=True)
     dv.add("E2:E500")
@@ -118,7 +118,8 @@ def candidate_book(profile: dict | None = None, interviews: list | None = None) 
     iv.column_dimensions["D"].width = 36
     # The template has an empty 面接1. From the second interview, duplicate the sheet as 面接2, 面接3, ...
     for n, (_, _, scores, _) in enumerate(interviews or [(None, None, None, None)], start=1):
-        verdict_sheet(wb.create_sheet(f"面接{n}"), scores)
+        # Candidates do not bring their work, so verdicts come from what was heard (ladder/docs/hiring.md)
+        verdict_sheet(wb.create_sheet(f"面接{n}"), scores, "担当した案件の話を聞いて確かめた")
     return wb
 
 

@@ -245,6 +245,26 @@ def test_settings_is_manager_only(app):
     assert 'data-action="edit"' in login(app, "alice-walker").get("/settings").text
 
 
+# ---- Files that could not be read
+
+
+@pytest.mark.parametrize(
+    "viewer,candidate,review_path",
+    [
+        ("alice-walker", True, True),  # Manager
+        ("emma-hughes", True, False),  # Hiring
+        ("ben-carter", False, False),  # Neither
+    ],
+)
+# Guarantee: The name of a file that could not be read is shown only to people who may see its content.
+def test_unreadable_files_are_narrowed(app, tmp_path, viewer, candidate, review_path):
+    for path in ("candidates/noah-reed", f"reviews/{P}/felix-grant"):
+        (tmp_path / "drive" / f"{path}.xlsx").write_bytes(b"not a workbook")
+    html = login(app, viewer).get("/now").text
+    assert ("candidates/noah-reed" in html) == candidate
+    assert (f"reviews/{P}/felix-grant" in html) == review_path
+
+
 # Guarantee: A Member with no reviewees and no Hiring sees only the growth tab.
 def test_plain_member_sees_only_now_tab(app):
     html = login(app, "ben-carter").get("/now").text

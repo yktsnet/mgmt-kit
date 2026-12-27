@@ -19,7 +19,7 @@
   </div>
 </nav>
 <div class="wrap">
-  <div class="pagehead">{% block head %}{% endblock %}<span class="meta">{{ source }}から {{ synced }} に読み込み</span></div>
+  <div class="pagehead">{% block head %}{% endblock %}<span class="meta">{% if synced %}{{ source }}から {{ synced }} に読み込み{% else %}{{ source }}をまだ読み込めていない{% endif %}</span></div>
   {% if errors %}
   <section class="frame errors">
     <div class="head"><h2>読めなかったファイルが {{ errors|length }} 件ある</h2><span class="note">直して保存すると、次に開いたときに読み直す</span></div>
