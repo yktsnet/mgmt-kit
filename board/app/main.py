@@ -192,13 +192,11 @@ def create_app(cfg: config.Config | None = None) -> FastAPI:
 
     def render(request: Request, name: str, **ctx) -> HTMLResponse:
         me = current_user(request)
-        errors, review_unreadable = views.errors(board.db, me)
         ctx.update(
             me=me,
             can_hire=access.can_hire(me),
             has_reviews=access.has_reviews(board.db, me),
-            errors=errors,
-            review_unreadable=review_unreadable,
+            errors=views.errors(board.db, me),
             synced=board.synced_label,
             source="Drive" if board.cfg.source == "drive" else "手元のフォルダ",
             page=name,

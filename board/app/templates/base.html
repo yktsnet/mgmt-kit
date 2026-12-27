@@ -26,11 +26,6 @@
     <ul>{% for e in errors %}<li><code>{{ e.path }}</code> — {{ e.error }}</li>{% endfor %}</ul>
   </section>
   {% endif %}
-  {% if review_unreadable %}
-  <section class="frame errors">
-    <div class="head"><h2>読めない評価のシートがある</h2><span class="note">担当の人が一覧にいなければ、そのシートの判定の書き方を確かめる。どのシートかは Manager に出ている</span></div>
-  </section>
-  {% endif %}
   {% block main %}{% endblock %}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

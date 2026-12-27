@@ -21,11 +21,6 @@ def reviews_of(db: sqlite3.Connection, me: sqlite3.Row, email: str) -> bool:
     return db.execute("SELECT 1 FROM people WHERE email = ? AND evaluator = ?", (email, me["email"])).fetchone() is not None
 
 
-def is_reviewer(db: sqlite3.Connection, me: sqlite3.Row | None) -> bool:
-    """Whether me is anyone's Reviewer."""
-    return me is not None and db.execute("SELECT 1 FROM people WHERE evaluator = ?", (me["email"],)).fetchone() is not None
-
-
 def can_see_review(db: sqlite3.Connection, me: sqlite3.Row | None, email: str, period: str | None) -> bool:
     if me is None:
         return False
@@ -41,7 +36,7 @@ def has_reviews(db: sqlite3.Connection, me: sqlite3.Row | None) -> bool:
     """Whether to show the reviews tab. Hidden from people with no visible review."""
     if me is None:
         return False
-    if is_manager(me) or is_reviewer(db, me):
+    if is_manager(me) or db.execute("SELECT 1 FROM people WHERE evaluator = ?", (me["email"],)).fetchone():
         return True
     return db.execute("SELECT 1 FROM review_states WHERE email = ? AND state = ?", (me["email"], APPROVED)).fetchone() is not None
 

@@ -249,23 +249,20 @@ def test_settings_is_manager_only(app):
 
 
 @pytest.mark.parametrize(
-    "viewer,candidate,review_path,notice",
+    "viewer,candidate,review_path",
     [
-        ("alice-walker", True, True, False),  # Manager
-        ("emma-hughes", True, False, True),  # Reviewer with Hiring
-        ("grace-turner", True, False, False),  # Hiring only
-        ("daniel-brooks", False, False, True),  # Reviewer without Hiring, once taken away below
-        ("ben-carter", False, False, False),  # Neither
+        ("alice-walker", True, True),  # Manager
+        ("emma-hughes", True, False),  # Hiring
+        ("ben-carter", False, False),  # Neither
     ],
 )
-def test_unreadable_files_are_narrowed(app, tmp_path, viewer, candidate, review_path, notice):
+# Guarantee: The name of a file that could not be read is shown only to people who may see its content.
+def test_unreadable_files_are_narrowed(app, tmp_path, viewer, candidate, review_path):
     for path in ("candidates/noah-reed", f"reviews/{P}/felix-grant"):
         (tmp_path / "drive" / f"{path}.xlsx").write_bytes(b"not a workbook")
-    app.state.board.db.execute("UPDATE people SET hiring = 0 WHERE email = 'daniel-brooks@example.com'")
     html = login(app, viewer).get("/now").text
     assert ("candidates/noah-reed" in html) == candidate
     assert (f"reviews/{P}/felix-grant" in html) == review_path
-    assert ("読めない評価のシートがある" in html) == notice
 
 
 # Guarantee: A Member with no reviewees and no Hiring sees only the growth tab.

@@ -31,6 +31,7 @@ Behavior not listed here is not a promise and may change without notice.
 | A person given Hiring in the settings can open the hiring pages. | `test_hiring_flag_is_set_in_settings` |
 | The settings page and API return 403 to anyone but Managers. | `test_settings_api_is_manager_only` |
 | The settings page and API return 403 to anyone but Managers. | `test_settings_is_manager_only` |
+| The name of a file that could not be read is shown only to people who may see its content. | `test_unreadable_files_are_narrowed` |
 | A Member with no reviewees and no Hiring sees only the growth tab. | `test_plain_member_sees_only_now_tab` |
 | The demo sign-in page lists each staff member's role, visible tabs and reviewees. | `test_demo_login_lists_what_each_person_can_see` |
 
