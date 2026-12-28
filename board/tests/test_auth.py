@@ -51,13 +51,13 @@ def test_demo_login_and_logout(tmp_path, monkeypatch):
     assert c.get("/reviews", follow_redirects=False).status_code == 307
 
 
-# Guarantee: The demo sign-in refuses a person who is not on the staff list with 403.
+# Guarantee: The demo sign-in returns 403 to a person who is not on the staff list.
 def test_demo_login_rejects_unknown_person(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch)
     assert c.post("/auth/demo", data={"email": "nobody@example.com"}).status_code == 403
 
 
-# Guarantee: Outside the demo, the demo sign-in entrance is closed.
+# Guarantee: Outside the demo, the demo sign-in is disabled.
 def test_demo_entrance_is_closed_outside_demo(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch, BOARD_DEMO="0")
     assert c.post("/auth/demo", data={"email": "alice-walker@example.com"}).status_code == 404
@@ -68,7 +68,7 @@ def test_demo_entrance_is_closed_outside_demo(tmp_path, monkeypatch):
     "verified,expect",
     [("alice-walker@example.com", 303), (None, 403), ("stranger@example.com", 303)],
 )
-# Guarantee: Google sign-in refuses a person who fails verification with 403.
+# Guarantee: Google sign-in returns 403 to a person who fails verification.
 def test_google_login(tmp_path, monkeypatch, verified, expect):
     c = make(tmp_path, monkeypatch, BOARD_GOOGLE_CLIENT_ID="cid")
     monkeypatch.setattr(auth, "verify_google", lambda credential, client_id, domain: verified)

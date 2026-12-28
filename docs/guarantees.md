@@ -17,22 +17,22 @@ Behavior not listed here is not a promise and may change without notice.
 | The review list returns 403 to a person with no review to see. | `test_review_tab_is_hidden_when_nothing_to_see` |
 | The review tab is hidden from a person with no review to see. | `test_review_tab_is_hidden_when_nothing_to_see` |
 | The top page sends a person who can see reviews to the review list. | `test_review_tab_is_hidden_when_nothing_to_see` |
-| The top page sends a person who cannot see reviews to the growth page. | `test_review_tab_is_hidden_when_nothing_to_see` |
+| The top page sends a person who cannot see reviews to the Now tab. | `test_review_tab_is_hidden_when_nothing_to_see` |
 | The group of people without a Reviewer is shown only to Managers. | `test_unassigned_group_only_for_manager` |
 | Only Managers and the assigned Reviewer can write a memo in the records, not the person reviewed. | `test_memo_api` |
 | A person who is neither the Reviewer nor a Manager gets 403 when changing the review status. | `test_action_api_refuses_people_who_cannot_see` |
 | Anyone but the assigned Reviewer and Managers gets 400 when setting the next axis. | `test_growth_api_refuses_member_who_does_not_review` |
-| The growth page lists everyone for a Manager, self and reviewees for a Reviewer, and only self for a Member. | `test_now_rows_are_narrowed` |
-| On the growth page, a Member gets a link only to their own page. | `test_usage_tables_on_now_are_narrowed` |
-| The link from the growth page to one's own review appears only after it is Approved. | `test_own_level_on_now_waits_for_approval` |
-| A person's growth page returns 403 to anyone but that person, Managers and the assigned Reviewer. | `test_now_member_page` |
+| The Now tab lists everyone for a Manager, self and reviewees for a Reviewer, and only self for a Member. | `test_now_rows_are_narrowed` |
+| On the Now tab, a Member gets a link only to their own page. | `test_usage_tables_on_now_are_narrowed` |
+| The link from the Now tab to one's own review appears only after it is Approved. | `test_own_level_on_now_waits_for_approval` |
+| A person's page on the Now tab returns 403 to anyone but that person, Managers and the assigned Reviewer. | `test_now_member_page` |
 | The hiring pages and actions return 403 to anyone but Managers and people given Hiring. | `test_hiring_pages` |
 | The hiring tab is shown only to people who can see hiring. | `test_hiring_tab_shows_only_for_those_who_can_see` |
 | A person given Hiring in the settings can open the hiring pages. | `test_hiring_flag_is_set_in_settings` |
 | The settings page and API return 403 to anyone but Managers. | `test_settings_api_is_manager_only` |
 | The settings page and API return 403 to anyone but Managers. | `test_settings_is_manager_only` |
 | The name of a file that could not be read is shown only to people who may see its content. | `test_unreadable_files_are_narrowed` |
-| A Member with no reviewees and no Hiring sees only the growth tab. | `test_plain_member_sees_only_now_tab` |
+| A Member with no reviewees and no Hiring sees only the Now tab. | `test_plain_member_sees_only_now_tab` |
 | The demo sign-in page lists each staff member's role, visible tabs and reviewees. | `test_demo_login_lists_what_each_person_can_see` |
 
 ## board/tests/test_app.py
@@ -56,9 +56,9 @@ Behavior not listed here is not a promise and may change without notice.
 | Calling the API without signing in returns 401. | `test_pages_require_login` |
 | In the demo, choosing a staff member is enough to sign in. | `test_demo_login_and_logout` |
 | In the demo, Sign out ends the session. | `test_demo_login_and_logout` |
-| The demo sign-in refuses a person who is not on the staff list with 403. | `test_demo_login_rejects_unknown_person` |
-| Outside the demo, the demo sign-in entrance is closed. | `test_demo_entrance_is_closed_outside_demo` |
-| Google sign-in refuses a person who fails verification with 403. | `test_google_login` |
+| The demo sign-in returns 403 to a person who is not on the staff list. | `test_demo_login_rejects_unknown_person` |
+| Outside the demo, the demo sign-in is disabled. | `test_demo_entrance_is_closed_outside_demo` |
+| Google sign-in returns 403 to a person who fails verification. | `test_google_login` |
 | Google sign-in refuses a personal account whose ID token has no domain (hd). | `test_verify_google_checks_workspace_domain` |
 | Google sign-in refuses an account whose email is not verified. | `test_verify_google_checks_workspace_domain` |
 | A person who first signs in with Google is added to the staff as a Member. | `test_first_google_login_adds_member_outside_demo` |
@@ -94,7 +94,7 @@ Behavior not listed here is not a promise and may change without notice.
 
 | Guarantee | Test |
 |---|---|
-| A candidate's selection starts at the first stage. | `test_stage_starts_at_first_and_moves_forward` |
+| A candidate starts at the first hiring stage. | `test_stage_starts_at_first_and_moves_forward` |
 | A stage change is recorded with who made it. | `test_stage_starts_at_first_and_moves_forward` |
 | Selection stages advance one at a time and cannot be skipped. | `test_cannot_skip_stages` |
 | A rejected candidate can be returned to the previous stage. | `test_closed_candidate_can_be_reopened_to_previous_stage` |
@@ -102,7 +102,7 @@ Behavior not listed here is not a promise and may change without notice.
 | The stage of a candidate who joined cannot change again. | `test_offer_cannot_be_rejected_and_joined_is_final` |
 | Axes below the target level are listed as below target. | `test_openings_compare_target_and_count_stages` |
 | Undecided axes are listed as ones to ask next. | `test_openings_compare_target_and_count_stages` |
-| Each opening shows the number of candidates at each selection stage. | `test_openings_compare_target_and_count_stages` |
+| Each opening shows the number of candidates at each hiring stage. | `test_openings_compare_target_and_count_stages` |
 | Candidates for an opening missing from the settings are listed together in the last section. | `test_candidate_requisition_missing_from_settings_is_listed_apart` |
 | The items of a version used by a review or an interview cannot be edited. | `test_version_used_by_candidates_is_locked` |
 | The hiring list shows the target levels and the candidates' axis levels for each opening. | `test_hiring_page_lists_candidates_per_requisition` |
@@ -120,13 +120,13 @@ Behavior not listed here is not a promise and may change without notice.
 |---|---|
 | The default next axis is the lowest of the decided axes. | `test_next_axis_is_lowest_decided_axis` |
 | When several axes are lowest, the default next axis is the one closest to A. | `test_next_axis_is_lowest_decided_axis` |
-| The growth page shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order. | `test_page_shows_md_equivalent_charts_and_tables` |
-| When people stay at L1 on axis B, the growth page shows how many and who. | `test_page_shows_md_equivalent_charts_and_tables` |
+| The Now tab shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order. | `test_page_shows_md_equivalent_charts_and_tables` |
+| When people stay at L1 on axis B, the Now tab shows how many and who. | `test_page_shows_md_equivalent_charts_and_tables` |
 | While the next axis is undecided, the name of the person who decides it is marked as undecided. | `test_page_shows_md_equivalent_charts_and_tables` |
-| A person's growth page shows a link to the review and daily charts. | `test_member_page_links_review_and_shows_trend` |
-| The growth page of someone who is not on the staff returns 404. | `test_member_page_links_review_and_shows_trend` |
-| A next axis that is set appears on the growth page. | `test_reviewer_sets_next_axis_and_it_is_recorded` |
-| A next axis that is set is kept in the review records. | `test_reviewer_sets_next_axis_and_it_is_recorded` |
+| A person's page on the Now tab shows a link to the review and daily charts. | `test_member_page_links_review_and_shows_trend` |
+| The Now tab page of someone who is not on the staff returns 404. | `test_member_page_links_review_and_shows_trend` |
+| The Now tab shows the next axis once it is set. | `test_reviewer_sets_next_axis_and_it_is_recorded` |
+| Setting the next axis adds it to the review records. | `test_reviewer_sets_next_axis_and_it_is_recorded` |
 | Anyone but the assigned Reviewer and Managers gets 400 when setting the next axis. | `test_others_cannot_set_next_axis` |
 | Charts and tables show the average per person beside the individual values. | `test_charts_and_tables_show_team_average` |
 | Members also see the average of everyone. | `test_member_sees_average_of_everyone_but_only_own_lines` |
@@ -134,8 +134,8 @@ Behavior not listed here is not a promise and may change without notice.
 | The average line is a moving average of the last 5 days. | `test_average_is_smoothed_and_needs_three_people` |
 | The average is given only for 3 or more people. | `test_average_is_smoothed_and_needs_three_people` |
 | The volume and usage tables show the same headings and values as the tables in the usage README. | `test_now_tables_match_usage_readme` |
-| In the demo, the review, growth, hiring and settings pages all open. | `test_demo_pages_open` |
-| The growth page shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order. | `test_now_sections_for_manager` |
+| In the demo, the review, Now, hiring and settings pages all open. | `test_demo_pages_open` |
+| The Now tab shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order. | `test_now_sections_for_manager` |
 | The volume and usage tables show the same headings and values as the tables in the usage README. | `test_now_for_member_without_reviewees` |
 | For a person without a review, the next axis says that it waits for the review. | `test_now_for_member_without_reviewees` |
 | With 2 or fewer staff members, no average appears on the page. | `test_no_average_on_screen_with_two_people` |
@@ -221,7 +221,7 @@ Behavior not listed here is not a promise and may change without notice.
 | A numbered interview sheet is read even without a row in the interview list sheet. | `test_interview_sheet_without_row_in_list_is_still_read` |
 | A numbered interview sheet without verdicts does not count as an interview. | `test_empty_interview_sheet_is_not_an_interview` |
 | A candidate sheet without a version is an error. | `test_candidate_needs_version` |
-| A selection stage written in a sheet is not read. | `test_stage_in_sheet_is_not_read` |
+| A hiring stage written in a sheet is ignored. | `test_stage_in_sheet_is_not_read` |
 | Dates are read from Excel dates, the 2026/03/02 form and Sheets serial numbers. | `test_to_date` |
 | Files that could not be read are shown as a section on the page. | `test_bad_file_is_shown_as_section_on_screen` |
 | The top right of the page shows where and when the data was loaded from. | `test_screen_shows_source_and_load_time` |

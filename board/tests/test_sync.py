@@ -205,7 +205,7 @@ def test_candidate_needs_version():
         parse_candidate({"候補者": [["メール", "x@example.com"]]})
 
 
-# Guarantee: A selection stage written in a sheet is not read.
+# Guarantee: A hiring stage written in a sheet is ignored.
 def test_stage_in_sheet_is_not_read():
     c = parse_candidate({"候補者": [["メール", "x@example.com"], ["版", "v1"], ["段階", "内定"]]})
     assert not hasattr(c, "stage")
