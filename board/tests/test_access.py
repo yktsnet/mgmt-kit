@@ -98,7 +98,7 @@ def test_review_list_is_narrowed(app):
 # Guarantee: The review list returns 403 to a person with no review to see.
 # Guarantee: The review tab is hidden from a person with no review to see.
 # Guarantee: The top page sends a person who can see reviews to the review list.
-# Guarantee: The top page sends a person who cannot see reviews to the growth page.
+# Guarantee: The top page sends a person who cannot see reviews to the Now tab.
 def test_review_tab_is_hidden_when_nothing_to_see(app):
     ben = login(app, "ben-carter")
     assert ben.get("/reviews").status_code == 403
@@ -155,21 +155,21 @@ def now_rows(html: str) -> set[str]:
     return {n for n in ("alice-walker", "ben-carter", "chloe-evans", "grace-turner", "emma-hughes", "henry-ward") if f'data-person="{n}@example.com"' in html}
 
 
-# Guarantee: The growth page lists everyone for a Manager, self and reviewees for a Reviewer, and only self for a Member.
+# Guarantee: The Now tab lists everyone for a Manager, self and reviewees for a Reviewer, and only self for a Member.
 def test_now_rows_are_narrowed(app):
     assert len(now_rows(login(app, "alice-walker").get("/now").text)) == 6
     assert now_rows(login(app, "emma-hughes").get("/now").text) == {"emma-hughes", "chloe-evans", "grace-turner"}
     assert now_rows(login(app, "ben-carter").get("/now").text) == {"ben-carter"}
 
 
-# Guarantee: On the growth page, a Member gets a link only to their own page.
+# Guarantee: On the Now tab, a Member gets a link only to their own page.
 def test_usage_tables_on_now_are_narrowed(app):
     html = login(app, "ben-carter").get("/now").text
     assert 'href="/now/ben-carter@example.com"' in html
     assert 'href="/now/emma-hughes@example.com"' not in html
 
 
-# Guarantee: The link from the growth page to one's own review appears only after it is Approved.
+# Guarantee: The link from the Now tab to one's own review appears only after it is Approved.
 def test_own_level_on_now_waits_for_approval(app):
     c = login(app, "grace-turner")
     assert 'href="/reviews/2026-H2/grace-turner@example.com"' not in c.get("/now").text
@@ -186,7 +186,7 @@ def test_own_level_on_now_waits_for_approval(app):
         ("ben-carter", "ben-carter", 200),
     ],
 )
-# Guarantee: A person's growth page returns 403 to anyone but that person, Managers and the assigned Reviewer.
+# Guarantee: A person's page on the Now tab returns 403 to anyone but that person, Managers and the assigned Reviewer.
 def test_now_member_page(app, viewer, subject, status):
     assert login(app, viewer).get(f"/now/{subject}@example.com").status_code == status
 
@@ -265,7 +265,7 @@ def test_unreadable_files_are_narrowed(app, tmp_path, viewer, candidate, review_
     assert (f"reviews/{P}/felix-grant" in html) == review_path
 
 
-# Guarantee: A Member with no reviewees and no Hiring sees only the growth tab.
+# Guarantee: A Member with no reviewees and no Hiring sees only the Now tab.
 def test_plain_member_sees_only_now_tab(app):
     html = login(app, "ben-carter").get("/now").text
     nav = html[html.index('<nav class="top"'):html.index("</nav>")]

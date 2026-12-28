@@ -42,8 +42,8 @@ def test_next_axis_is_lowest_decided_axis():
     assert next_axis({}) is None
 
 
-# Guarantee: The growth page shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order.
-# Guarantee: When people stay at L1 on axis B, the growth page shows how many and who.
+# Guarantee: The Now tab shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order.
+# Guarantee: When people stay at L1 on axis B, the Now tab shows how many and who.
 # Guarantee: While the next axis is undecided, the name of the person who decides it is marked as undecided.
 def test_page_shows_md_equivalent_charts_and_tables(client):
     html = client.get("/now").text
@@ -56,8 +56,8 @@ def test_page_shows_md_equivalent_charts_and_tables(client):
     assert "B が L1 のまま L2 に届かない人が 2 人いる" in html
 
 
-# Guarantee: A person's growth page shows a link to the review and daily charts.
-# Guarantee: The growth page of someone who is not on the staff returns 404.
+# Guarantee: A person's page on the Now tab shows a link to the review and daily charts.
+# Guarantee: The Now tab page of someone who is not on the staff returns 404.
 def test_member_page_links_review_and_shows_trend(client):
     html = client.get("/now/ben-carter@example.com").text
     assert 'href="/reviews/2026-H2/ben-carter@example.com"' in html
@@ -65,8 +65,8 @@ def test_member_page_links_review_and_shows_trend(client):
     assert client.get("/now/nobody@example.com").status_code == 404
 
 
-# Guarantee: A next axis that is set appears on the growth page.
-# Guarantee: A next axis that is set is kept in the review records.
+# Guarantee: The Now tab shows the next axis once it is set.
+# Guarantee: Setting the next axis adds it to the review records.
 def test_reviewer_sets_next_axis_and_it_is_recorded(tmp_path, monkeypatch):
     c = make(tmp_path, monkeypatch, who="alice-walker")
     r = c.post("/api/growth/2026-H2/ben-carter@example.com", json={"axis": "F"})
@@ -177,7 +177,7 @@ def test_old_db_without_ladder_tables_opens(tmp_path, monkeypatch):
     assert db.execute("SELECT count(*) FROM files WHERE kind = 'scoresheet'").fetchone()[0] == 0
 
 
-# Guarantee: In the demo, the review, growth, hiring and settings pages all open.
+# Guarantee: In the demo, the review, Now, hiring and settings pages all open.
 @pytest.mark.parametrize("path", ["/reviews", "/now", "/hiring", "/settings"])
 def test_demo_pages_open(client, path):
     assert client.get(path).status_code == 200
@@ -194,7 +194,7 @@ def next_rows(page: str) -> list[list[str]]:
     return rows
 
 
-# Guarantee: The growth page shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order.
+# Guarantee: The Now tab shows the next axis, daily tokens, daily commits, volume and results, and usage, in this order.
 def test_now_sections_for_manager(client):
     page = client.get("/now").text
     assert re.findall(r"<h2>(.*?)</h2>", page) == ["次に上げる1軸", "日ごとのトークン量", "日ごとの commit", "量と成果", "使い方"]

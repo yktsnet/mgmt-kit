@@ -34,7 +34,7 @@ def me(db, name="alice-walker"):
     return db.execute("SELECT * FROM people WHERE email = ?", (f"{name}@example.com",)).fetchone()
 
 
-# Guarantee: A candidate's selection starts at the first stage.
+# Guarantee: A candidate starts at the first hiring stage.
 # Guarantee: A stage change is recorded with who made it.
 def test_stage_starts_at_first_and_moves_forward(db):
     ethan = "ethan-shaw@example.com"
@@ -72,7 +72,7 @@ def test_offer_cannot_be_rejected_and_joined_is_final(db):
 
 # Guarantee: Axes below the target level are listed as below target.
 # Guarantee: Undecided axes are listed as ones to ask next.
-# Guarantee: Each opening shows the number of candidates at each selection stage.
+# Guarantee: Each opening shows the number of candidates at each hiring stage.
 def test_openings_compare_target_and_count_stages(db):
     dev = next(o for o in openings(db) if o.requisition and o.requisition["name"] == "開発")
     assert dev.target == {"A": 3, "B": 3, "E": 2, "F": 3, "G": 2, "H": 2}
