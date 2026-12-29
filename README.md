@@ -96,7 +96,7 @@ Executives and HR only touch the sheets and Board's screens. Verdicts are writte
 | Member with Hiring | Now, Hiring | All of hiring |
 | Member | Now | Their own row and the team average. Once their own review is Approved, the Review tab shows it too |
 
-Roles can overlap. "見せる範囲" in [board/docs/decisions.md](board/docs/decisions.md) gives the rules for what each role sees and the reasons for them.
+Roles can overlap. [board/docs/decisions.md](board/docs/decisions.md#見せる範囲) gives the rules for what each role sees and the reasons for them.
 
 ## Tech Stack
 
@@ -140,7 +140,7 @@ cd <management-repo>/tools/usage
 rm -rf claude-code/{data,members,charts} github-actions/{data,charts} claude-code/github.json
 ```
 
-Then follow "導入の手順" (setup) in the copied [tools/usage/README.md](usage/tools/usage/README.md) and change the values listed under "組織に合わせて替える値".
+Then follow the setup steps in the copied [tools/usage/README.md](usage/tools/usage/README.md#導入の手順) and change the values it lists as specific to your organization.
 
 ## Scope
 
