@@ -30,6 +30,18 @@ The statements cannot be checked if the team keeps these things in different pla
 
 Members and candidates share the same axes; only the evidence differs. If you hire by a separate standard, the scale no longer fits once you start developing the people you hired.
 
+### In use at my workplace
+
+The development company I work for runs this way of working. At the start there were no numbers showing who used AI, how much, or what came out of it, and everyone's output had a different shape. So aligning the procedures and tallying usage and results began at the same time.
+
+| | Before | Since |
+|---|---|---|
+| Use of AI | Too many people to see who was using it, and how much | The daily tally shows it, so people who are not getting much out of it can be approached and taught |
+| Output | A different shape for each person, so it could not be compared | The procedures are aligned, and even newcomers produce the same shape |
+| Hiring | Judgment varied with who was looking | Job postings are written and candidates are judged on the same criteria as current members |
+
+Procedures were first tried in my own development environment, then introduced one at a time to suit each project and person. They keep being revised with feedback from the people who use them. This repository is a general version of what the company uses, with its internal values removed.
+
 ## Quick Start
 
 ```bash
