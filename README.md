@@ -7,6 +7,12 @@
 This repository connects the work of teams that build with AI agents to the non-engineers who evaluate it, so that hiring, growth, and reviews are all decided on the same criteria.
 At its center is Board, a web app. Verdicts only need to be written in a familiar spreadsheet.
 
+| Part | What it is | How Board uses it | Location |
+|---|---|---|---|
+| ladder | The criteria: eight axes, five levels, and a statement for each cell | It becomes the first version of Board's definition, which you then refine in Board's settings | `ladder/` |
+| usage | A daily tally of each member's Claude Code usage and GitHub activity | Adds counts of the workflow skills to the review of axis B (running AI development workflows) and shows usage on the Now tab | `usage/` |
+| Board | The web app that turns verdicts in the sheets into levels and shows reviews, the current state, and hiring | — | `board/` |
+
 Documents linked from this page are in Japanese unless noted.
 
 ## Screens
@@ -30,9 +36,9 @@ The statements cannot be checked if the team keeps these things in different pla
 
 Members and candidates share the same axes; only the evidence differs. If you hire by a separate standard, the scale no longer fits once you start developing the people you hired.
 
-### In use at my workplace
+## In Use
 
-The development company I work for runs this way of working. At the start there were no numbers showing who used AI, how much, or what came out of it, and everyone's output had a different shape. So aligning the procedures and tallying usage and results began at the same time.
+The development company I work for uses this approach. At the start there were no numbers showing who used AI, how much, or what came out of it, and everyone's output had a different shape. So aligning the procedures and tallying usage and results began at the same time.
 
 | | Before | Since |
 |---|---|---|
@@ -80,13 +86,6 @@ Running the workflows leaves a record of the work in both the output and the usa
 - **Usage data shows whether people develop the way the workflows prescribe.** Every day, usage collects each member's Claude Code usage (tokens, skills, subagents) and GitHub activity (commits, PRs, issues, lines), so you can see whether the amount used turns into a matching amount of work in issues and PRs. [The target state](usage/tools/usage/claude-code/README.md#あるべき姿) explains what to look at and how to tell what is missing
 
 Executives and HR only touch the sheets and Board's screens. Verdicts are written in the sheets, so reviewers and interviewers do not need to be engineers either. People decide whether to hire someone and which axis to raise next; Board lays out what they need to make that decision.
-
-### Inputs
-
-| Input | How Board uses it | Location |
-|---|---|---|
-| ladder | Eight axes, five levels, and a statement for each cell. It becomes the first version of Board's definition, which you then refine in Board's settings | `ladder/` |
-| usage | Claude Code usage data and GitHub activity. Adds counts of the workflow skills to the review of axis B (running AI development workflows) and shows usage on the Now tab | `usage/` |
 
 ### Roles
 
